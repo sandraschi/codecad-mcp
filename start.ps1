@@ -18,39 +18,69 @@ if (-not $Headless) {
     Write-Host ""
 }
 
+function Resolve-Tool {
+    param([string]$Name, [string[]]$KnownPaths)
+    foreach ($p in $KnownPaths) { if (Test-Path $p) { return $p } }
+    $cmd = Get-Command $Name -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
 function Require-Command {
-    param([string]$Name, [string]$WingetId)
-    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
+    param([string]$Name, [string]$WingetId, [string[]]$KnownPaths)
+    $resolved = Resolve-Tool $Name $KnownPaths
+    if ($resolved) { return $resolved }
+    $winget = Resolve-Tool "winget" @("$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe")
+    if ($winget) {
         Write-Host "Installing $Name via winget..." -ForegroundColor Yellow
-        winget install --id $WingetId -e --accept-source-agreements --accept-package-agreements
+        & $winget install --id $WingetId -e --accept-source-agreements --accept-package-agreements
         $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
                     [System.Environment]::GetEnvironmentVariable("PATH", "User")
+        $resolved = Resolve-Tool $Name $KnownPaths
     }
-    if (-not (Get-Command $Name -ErrorAction SilentlyContinue)) {
-        throw "$Name not available after install - restart the terminal and retry"
-    }
+    return $resolved
 }
 
-Require-Command uv "astral-sh.uv"
+$uvPath = Require-Command "uv" "astral-sh.uv" @("$env:USERPROFILE\.local\bin\uv.exe")
+if (-not $uvPath) {
+    Write-Host "uv not found. Install from https://docs.astral.sh/uv/ or winget: astral-sh.uv" -ForegroundColor Red
+    exit 1
+}
+
+$bunPath = $null
 if (-not $BackendOnly) {
-    Require-Command bun "Oven-sh.Bun"
-    Require-Command node "OpenJS.NodeJS.LTS"
+    $bunPath = Require-Command "bun" "Oven-sh.Bun" @("$env:USERPROFILE\.bun\bin\bun.exe")
+    $nodePath = Require-Command "node" "OpenJS.NodeJS.LTS" @(
+        "$env:ProgramFiles\nodejs\node.exe",
+        "$env:ProgramFiles(x86)\nodejs\node.exe"
+    )
+    if (-not $bunPath) {
+        Write-Host "bun not found and could not be installed - continuing backend-only." -ForegroundColor Yellow
+        $BackendOnly = $true
+    }
+    if (-not $nodePath) {
+        Write-Host "node not found and could not be installed - continuing backend-only." -ForegroundColor Yellow
+        $BackendOnly = $true
+    }
 }
 
+# Port zombie clearing
 Get-NetTCPConnection -LocalPort $BackendPort -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
 Get-NetTCPConnection -LocalPort $FrontendPort -ErrorAction SilentlyContinue |
     ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
 
+# Backend
 $BackendJob = Start-Job -Name "codecad-backend" -ScriptBlock {
-    param($Root, $Port)
+    param($Root, $Port, $UvPath)
     Set-Location $Root
     $env:MCP_PORT = "$Port"
     $env:MCP_HOST = "127.0.0.1"
-    uv run python -m codecad_mcp
-} -ArgumentList $ScriptRoot, $BackendPort
+    $VenvPy = Join-Path $Root ".venv\Scripts\python.exe"
+    if (Test-Path $VenvPy) { & $VenvPy -m codecad_mcp } else { & $UvPath run python -m codecad_mcp }
+} -ArgumentList $ScriptRoot, $BackendPort, $uvPath
 
-for ($i = 0; $i -lt 120; $i++) {
+for ($i = 0; $i -lt 90; $i++) {
     try {
         $r = Invoke-WebRequest -Uri "http://127.0.0.1:$BackendPort/api/health" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
         if ($r.StatusCode -eq 200) { Write-Host "Backend up on :$BackendPort" -ForegroundColor Green; break }
@@ -63,13 +93,14 @@ if ($BackendOnly) {
     while ($true) { Start-Sleep 60 }
 }
 
+# Frontend deps + dev server
 $WebRoot = Join-Path $ScriptRoot "web_sota"
 if (-not (Test-Path "$WebRoot\node_modules")) {
     Push-Location $WebRoot
-    bun install
+    & $bunPath install
     Pop-Location
 }
-Start-Process -NoNewWindow -FilePath "bun" -ArgumentList "run", "dev" -WorkingDirectory $WebRoot
+Start-Process -NoNewWindow -FilePath $bunPath -ArgumentList "run", "dev" -WorkingDirectory $WebRoot
 
 for ($i = 0; $i -lt 60; $i++) {
     try {
@@ -90,3 +121,4 @@ while ($true) {
     }
     Start-Sleep 2
 }
+

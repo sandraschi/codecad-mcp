@@ -17,3 +17,25 @@ input,
 textarea {
   color-scheme: dark;
 }
+
+/* Fleet typography + contrast pass: larger base text, brighter secondary tones */
+body {
+  font-size: 16px;
+}
+.text-xs {
+  font-size: 13px;
+  line-height: 1.55rem;
+}
+.text-sm {
+  font-size: 15px;
+  line-height: 1.5rem;
+}
+.text-zinc-300 {
+  color: #e4e4e7;
+}
+.text-zinc-400 {
+  color: #c6c6cf;
+}
+.text-zinc-500 {
+  color: #9d9da6;
+}
