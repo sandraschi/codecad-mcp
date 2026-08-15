@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Node / webapp
+node_modules/
+**/node_modules/
+web_sota/dist/
+*.tsbuildinfo
+
+# Rust / Tauri
+target/
+gen/
+
+# Build output
+dist/
+build/
+*.mcpb
+
+# MCPB pack staging
+mcpb/
+mcpb/src/
+
+# Secrets
+.env
+.env.*
+
+# Depot (generated parts/exports - never commit)
+parts/
+exports/
+
+# Logs / caches
+*.log
+logs/
+
+# Fleet sneak-in backups (both patterns required)
+*.bak
+*.bak.*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/

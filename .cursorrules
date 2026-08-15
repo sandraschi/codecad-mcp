@@ -1,0 +1,15 @@
+# codecad-mcp — Cursor rules
+
+## Session context
+
+You have access to codecad-mcp: parametric CAD via build123d (code-as-CAD).
+
+**Before generating any part source:**
+1. Load the cheatsheet: `cad_library(operation="primitives_help")`
+2. Use `cad_library(operation="standard_parts")` for parametric templates
+3. Source must bind the final object to `result` (millimetres)
+
+**Workflow:** create → validate (watertight + volume) → export STEP →
+render preview for vision feedback.
+
+**Safety:** only build123d/math/numpy imports allowed; 60s execution budget.

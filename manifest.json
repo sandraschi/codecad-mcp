@@ -1,0 +1,15 @@
+{
+  "name": "codecad-mcp",
+  "version": "0.1.0",
+  "description": "Parametric CAD via build123d - code-as-CAD: mechanical parts, STEP export, validation",
+  "author": "sandraschi",
+  "license": "MIT",
+  "entry": "src/codecad_mcp/__main__.py",
+  "icon": "assets/icon.png",
+  "prompts": {
+    "system": "assets/prompts/system.md",
+    "user": "assets/prompts/user.md",
+    "examples": "assets/prompts/examples.json"
+  },
+  "tags": ["cad", "engineering", "manufacturing", "build123d", "step"]
+}

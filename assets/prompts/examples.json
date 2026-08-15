@@ -1,0 +1,784 @@
+[
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "part0"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "part1"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "part2"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "part3"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "part4"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "part5"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "part6"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "part7"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "list"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "validate",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "get_source",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "delete",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "edit",
+      "part_id": "abc123def456",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "step",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "stl",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "3mf",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "dxf",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "gltf",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "technical_drawing",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_export",
+    "arguments": {
+      "operation": "stl",
+      "part_id": "abc123def456",
+      "linear_deflection": 0.05,
+      "angular_deflection": 0.5
+    }
+  },
+  {
+    "tool": "cad_render",
+    "arguments": {
+      "operation": "preview_png",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_render",
+    "arguments": {
+      "operation": "multi_angle",
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "primitives_help"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "hex_bolt_iso4017"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "hex_bolt_iso4017",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "hex_nut_iso4032"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "hex_nut_iso4032",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "flat_washer"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "flat_washer",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "bearing_608"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "bearing_608",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "t_slot_profile"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "t_slot_profile",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "corner_bracket"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "corner_bracket",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "base_plate"
+    }
+  },
+  {
+    "tool": "cad_library",
+    "arguments": {
+      "operation": "standard_parts",
+      "part_type": "base_plate",
+      "params": {
+        "d": 12.0,
+        "l": 60.0
+      }
+    }
+  },
+  {
+    "tool": "cad_agentic_workflow",
+    "arguments": {
+      "description": "a 40 mm cube with 5 mm filleted edges and a 20 mm through-hole"
+    }
+  },
+  {
+    "tool": "cad_agentic_workflow",
+    "arguments": {
+      "description": "a 60 x 40 x 8 mm bracket with four M6 counterbored holes"
+    }
+  },
+  {
+    "tool": "cad_agentic_workflow",
+    "arguments": {
+      "description": "a 608 bearing holder with press-fit flange"
+    }
+  },
+  {
+    "tool": "cad_agentic_workflow",
+    "arguments": {
+      "description": "a 20 mm T-slot profile, 100 mm long, 6 mm slot"
+    }
+  },
+  {
+    "tool": "cad_agentic_workflow",
+    "arguments": {
+      "description": "a base plate 80 x 60 x 5 with four corner holes"
+    }
+  },
+  {
+    "tool": "show_part_card",
+    "arguments": {
+      "part_id": "abc123def456"
+    }
+  },
+  {
+    "tool": "show_depot_card",
+    "arguments": {}
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen0"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen1"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen2"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen3"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen4"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen5"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen6"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "gen7"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen8"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen9"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen10"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen11"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen12"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen13"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen14"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "gen15"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen16"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen17"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen18"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen19"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen20"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen21"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen22"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "gen23"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen24"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen25"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen26"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen27"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen28"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen29"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen30"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "gen31"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen32"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen33"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen34"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen35"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen36"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen37"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen38"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "gen39"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen40"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen41"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen42"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen43"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen44"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen45"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen46"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = chamfer(Box(20, 20, 20).edges(), length=2)",
+      "name": "gen47"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Box(40, 20, 5)",
+      "name": "gen48"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\nhole = Cylinder(3, 12)\nresult = b - Pos(16, 8, 0) * hole - Pos(-16, 8, 0) * hole",
+      "name": "gen49"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = fillet(Box(10, 10, 10).edges(), radius=2)",
+      "name": "gen50"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nresult = Cylinder(15, 20) - Cylinder(8, 22)",
+      "name": "gen51"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\na = Box(10, 10, 10)\nb = Pos(5, 0, 0) * Box(10, 10, 10)\nresult = a + b",
+      "name": "gen52"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(40, 40, 4)\nhole = Cylinder(2, 10)\nholes = sum(Pos(x, y, 0) * hole for x in (-15, 15) for y in (-15, 15))\nresult = b - holes",
+      "name": "gen53"
+    }
+  },
+  {
+    "tool": "cad_part",
+    "arguments": {
+      "operation": "create",
+      "source": "from build123d import *\nb = Box(50, 30, 6)\ncb = Cylinder(6, 3)\nth = Cylinder(3, 12)\nresult = b - Pos(16, 8, 3) * cb - Pos(16, 8, 0) * th",
+      "name": "gen54"
+    }
+  }
+]

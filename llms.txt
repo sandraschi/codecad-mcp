@@ -1,0 +1,15 @@
+# codecad-mcp
+
+Parametric CAD via build123d - code-as-CAD for mechanical parts.
+
+## Links
+
+- [README.md](README.md) - overview, quick start, tools
+- [INSTALL.md](INSTALL.md) - setup (note: OCCT wheel ~250 MB)
+- [docs/](docs/) - ONBOARDING, CONFIGURATION, DEVELOPMENT, TOOLS, TROUBLESHOOTING, BUILD123D_PATTERNS
+- [llms-full.txt](llms-full.txt) - full LLM corpus
+
+## Tools (portmanteau)
+
+`cad_part`, `cad_export`, `cad_render`, `cad_library`, `cad_agentic_workflow`,
+`show_part_card`, `show_depot_card` - see docs/TOOLS.md.

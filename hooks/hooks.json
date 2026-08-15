@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "text",
+            "text": "## Session Context (CodeCAD)\n\nYou have access to codecad-mcp: parametric CAD via build123d (code-as-CAD).\n\n**Before generating any part source:**\n1. Load the cheatsheet: cad_library(operation=\"primitives_help\")\n2. Use cad_library(operation=\"standard_parts\") for parametric templates\n3. Source must bind the final object to `result` (millimetres)\n\n**Workflow:** create -> validate (watertight + volume) -> export STEP -> render preview.\n\n**Safety:** only build123d/math/numpy imports allowed; 60s execution budget."
+          }
+        ]
+      }
+    ]
+  }
+}

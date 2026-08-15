@@ -1,0 +1,6 @@
+{
+  "name": "codecad-mcp",
+  "version": "0.1.0",
+  "description": "Parametric CAD via build123d - code-as-CAD: mechanical parts, STEP export, validation",
+  "hooks": "../hooks/hooks.json"
+}
