@@ -63,7 +63,7 @@ async def _run_source(source: str, timeout_seconds: int = 60) -> dict[str, Any]:
     if not meta.get("ok") and out_dir.exists():
         import shutil
 
-        shutil.rmtree(out_dir, ignore_errors=True)
+        await asyncio.to_thread(shutil.rmtree, out_dir, ignore_errors=True)
     return meta
 
 
