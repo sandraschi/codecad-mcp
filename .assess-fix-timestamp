@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-09-16T00:15:37.6244094+02:00",
+  "commit": "ae6c3a5abbb88a4af0c965f28fef1e14412d65a1",
+  "host": "GOLIATH",
+  "score_before": 0,
+  "findings": {
+    "critical": 0,
+    "high": 11,
+    "medium": 33,
+    "low": 15
+  },
+  "fixed": [
+    "cad_export 3mf/dxf/technical_drawing were broken (build123d has no export_3mf/export_dxf; ExportSVG has no view_planes)",
+    "show_part_card raised TypeError; show_depot_card rendered empty rows",
+    "cad_agentic_workflow raised TypeError on ctx.sample(system=...)",
+    "parts/_pending scratch dirs leaked on every successful create/edit",
+    "/api/mcp-call returned str(TextContent) instead of JSON (broke most webapp pages)",
+    "/api/capabilities reported transport stdio while serving HTTP",
+    "manifest.json had no manifest_version, so the .mcpb could not pack",
+    "Playwright webServer served the backend only while specs navigate the SPA",
+    "no biome, no pyright, no pre-commit, no .gitattributes, no coverage floor"
+  ],
+  "added": [
+    "codecad_admin(help|status|shutdown) + POST /api/shutdown",
+    "GET /api/capabilities, /api/llm/{discover,models,onboarding,chat,chat/stream}, /api/fleet/apps",
+    "/api/logs level+search filters, _error_response with logger.exception",
+    "tool annotations, app=True Prefab cards, output_schema",
+    "webapp: tabbed Help + build123d info card, skill-first Chat, Settings provider cards, Inbox, Apps Hub, Logs filters",
+    "Dashboard MOCK-until-onboarded data (clearly badged, clears on connect)",
+    "49 new tests (18 -> 50), MCPB v0.2 manifest, CI + just gate expansion"
+  ],
+  "verified": [
+    "ruff check + format --check (src/ tests/ scripts/)",
+    "pyright src/ (0 errors)",
+    "pytest (50 passed, 67.6% coverage, floor 55%)",
+    "tsc --noEmit + biome:ci + vite build (CSS 15.5 kB)",
+    "actionlint (ci.yml)",
+    "mcpb pack + isolated bundle import + asset/manifest checks",
+    "live HTTP + MCP streamable session (10/10 checks)",
+    "Playwright e2e (8/8, incl. create-a-box end to end)"
+  ],
+  "deferred": [
+    "Push to origin - the repo has no git remote configured",
+    "ghaudit has never been run on this repo",
+    "MCPB prompt word counts are tight (system 3018/3000, user 4034/4000, examples 100/100)"
+  ]
+}
