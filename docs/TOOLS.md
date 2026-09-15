@@ -1,7 +1,11 @@
 # Tools Reference
 
-All tools are portmanteaus: `{success, message, ...}` returns, `error_type`
-on failure. The cheatsheet is `docs/BUILD123D_PATTERNS.md`.
+Eight tools. Six are portmanteaus dispatching on `operation`; every tool returns
+`{success, message, ...}` and failures carry `error_type`. The cheatsheet is
+[docs/BUILD123D_PATTERNS.md](BUILD123D_PATTERNS.md).
+
+**Hard contract:** source must bind the finished object to `result`, in
+millimetres, importing only build123d / math / numpy.
 
 ## cad_part — part CRUD
 
@@ -15,7 +19,8 @@ on failure. The cheatsheet is `docs/BUILD123D_PATTERNS.md`.
 | `delete` | part_id | removed |
 
 Execution: dedicated `python -I` subprocess, AST import allowlist
-(build123d/math/numpy), jailed workdir, 60s timeout. Source MUST bind `result`.
+(build123d/math/numpy), jailed workdir, 60s timeout. Scratch dirs under
+`parts/_pending/` are removed after every run.
 
 ## cad_export
 
@@ -23,31 +28,78 @@ Execution: dedicated `python -I` subprocess, AST import allowlist
 |----|--------|-------|
 | `step` | .step | manufacturing BREP (the reason this server exists) |
 | `stl` | .stl | tolerance 0.1 mm / 0.5 deg (configurable) |
-| `3mf` | .3mf | additive manufacturing |
-| `dxf` | .dxf | 2D profile — kicad-mcp board outlines |
+| `3mf` | .3mf | additive manufacturing package |
+| `dxf` | .dxf | 2D cross-section outline — kicad-mcp board outlines |
 | `gltf` | .gltf | blender-mcp / godot-mcp handoff |
-| `technical_drawing` | .svg | orthographic projection; dimension annotation = honest `not_implemented` |
+| `technical_drawing` | .svg ×4 | front/top/right/iso; dimensions honest `not_implemented` |
+
+Implementation notes (verified against build123d 0.11):
+
+- STEP/STL/GLTF use the build123d **function** exporters (`export_step`,
+  `export_stl`, `export_gltf`). Re-imported shapes are wrapped in `Compound`
+  before export.
+- 3MF is written directly as an OPC zip — build123d 0.11 has **no** `export_3mf`,
+  and trimesh's writer needs extra deps.
+- DXF uses `section(shape, Plane.XY, height=mid_z)` → `ExportDXF`. If the part
+  has no planar XY cross-section at mid-height it returns an honest error.
+- `technical_drawing` uses `Solid.project_to_viewport()` per view →
+  layered `ExportSVG` (visible edges black, hidden edges dashed grey). Returns
+  `paths` keyed by view. **Not** a single sheet, and **no** dimensions.
 
 ## cad_render
 
 | Op | Output | Notes |
 |----|--------|-------|
-| `preview_png` | PNG + base64 thumbnail | trimesh fallback path (stated in response) |
-| `multi_angle` | front/top/right/iso grid | mirrors blender-mcp render contract |
+| `preview_png` | PNG (base64) | single front view |
+| `multi_angle` | PNG (base64) | front/top/right/iso composed 2×2 |
+
+Mesh projection only (STL → orthographic → PNG). No GPU, no GL context. The
+response states the active render path in `render_path_note`.
 
 ## cad_library
 
 | Op | Output |
 |----|--------|
-| `primitives_help` | the BUILD123D_PATTERNS.md cheatsheet (LOAD-BEARING — read before generating) |
-| `standard_parts` | 8 generators: hex_bolt_iso4017, hex_nut_iso4032, flat_washer, bearing_608, t_slot_profile, corner_bracket, base_plate — source templates for cad_part.create |
+| `primitives_help` | the full BUILD123D_PATTERNS.md cheatsheet (**read this first**) |
+| `standard_parts` | with `part_type`: ready-to-run source. Without: the list of 8 generators + defaults |
+
+Generators: `hex_bolt_iso4017`, `hex_nut_iso4032`, `flat_washer`, `bearing_608`,
+`t_slot_profile`, `corner_bracket`, `base_plate` (plus `primitives_help`).
+Override dimensions via `params`.
 
 ## cad_agentic_workflow
 
-`description` (NL) → generate source (sampling) → create → validate →
-error feedback → retry (max 3). Returns part + attempts + errors.
+`cad_agentic_workflow(description, max_attempts=3)`
+
+Sampling loop: description → source → create → validate → error feedback → retry.
+Returns `part`, `attempts`, `errors`. Requires a sampling-capable MCP host; on a
+host without sampling it returns an honest failure with `recovery_options`.
+
+## codecad_admin
+
+| Op | Output |
+|----|--------|
+| `help` | tool surface, golden path, gotchas (plain text) |
+| `status` | server name/version/python/transport, depot count, non-sensitive settings |
+| `shutdown` | orderly exit — responds first, exits ~500 ms later |
 
 ## Prefab cards
 
-- `show_part_card(part_id)` — mass properties + version
-- `show_depot_card()` — depot listing
+| Tool | Card |
+|------|------|
+| `show_part_card(part_id)` | part id, version, volume, mass, watertight, STEP path |
+| `show_depot_card(limit)` | searchable/paginated table of depot parts |
+
+Registered with `app=True`. An unknown `part_id` renders a "not found" card
+rather than raising.
+
+## Workflow ordering
+
+```
+cad_library(primitives_help)      # learn the API
+cad_library(standard_parts)       # reuse a template if one fits
+cad_part(create)                  # compile + store
+cad_part(validate)                # watertight + volume
+cad_export(step)                  # manufacturing output
+cad_render(multi_angle)           # visual feedback
+```

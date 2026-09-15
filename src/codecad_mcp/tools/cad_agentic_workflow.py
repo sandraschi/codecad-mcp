@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import json
 import logging
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastmcp import Context
+from mcp.types import SamplingMessage, TextContent
 from pydantic import Field
 
 log = logging.getLogger(__name__)
@@ -26,13 +27,12 @@ _SYSTEM = (
 
 
 async def _generate_source(ctx: Context, description: str, cheatsheet: str, errors: list[str]) -> str:
-    msgs = [
-        {"role": "user", "content": f"{cheatsheet}\n\n---\nTask: {description}"},
-    ]
+    prompt = f"{cheatsheet}\n\n---\nTask: {description}"
     if errors:
-        msgs.append({"role": "user", "content": "Previous attempts failed:\n" + "\n".join(errors)})
-    result = await ctx.sample(system=_SYSTEM, messages=msgs, max_tokens=4096)
-    text = result.text if hasattr(result, "text") else str(result)
+        prompt += "\n\nPrevious attempts failed:\n" + "\n".join(errors)
+    messages = [SamplingMessage(role="user", content=TextContent(type="text", text=prompt))]
+    result = await ctx.sample(messages=messages, system_prompt=_SYSTEM, max_tokens=4096)
+    text = (result.text if hasattr(result, "text") else str(result)) or ""
     try:
         parsed = json.loads(text)
         return parsed.get("source", text)
@@ -73,7 +73,7 @@ async def cad_agentic_workflow(
 
     cheatsheet = _load_cheatsheet()
     errors: list[str] = []
-    part: dict | None = None
+    created_part: dict[str, Any] = {}
     attempts = 0
 
     try:
@@ -82,13 +82,16 @@ async def cad_agentic_workflow(
             source = await _generate_source(ctx, description, cheatsheet, errors)
             out = await cad_part(operation="create", source=source, name="agentic")
             if out.get("success"):
-                part = out.get("part")
+                raw_part = out.get("part")
+                created_part = raw_part if isinstance(raw_part, dict) else {}
                 return {
                     "success": True,
-                    "part": part,
+                    "part": created_part,
                     "attempts": attempts,
                     "errors": errors,
-                    "message": f"Valid part on attempt {attempt} (volume {part.get('volume_cm3')} cm3)",
+                    "message": (
+                        f"Valid part on attempt {attempt} (volume {created_part.get('volume_cm3')} cm3)"
+                    ),
                 }
             errors.append(f"attempt {attempt}: {out.get('error', 'unknown')}")
 

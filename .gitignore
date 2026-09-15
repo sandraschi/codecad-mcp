@@ -8,6 +8,9 @@ env/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
 
 # Node / webapp
 node_modules/
@@ -35,6 +38,13 @@ mcpb/src/
 # Depot (generated parts/exports - never commit)
 parts/
 exports/
+
+# Audit / test reports (regenerable snapshots; .assess-fix-timestamp is the committed trail)
+reports/
+cua-reports/
+test-results/
+playwright-report/
+playwright/.cache/
 
 # Logs / caches
 *.log

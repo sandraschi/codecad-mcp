@@ -1,0 +1,23 @@
+{
+  "product_name": "codecad-mcp",
+  "backend_port": 11082,
+  "frontend_port": 11083,
+  "health_path": "/api/health",
+  "diagnostics_path": "/api/v1/diagnostics",
+  "backend_module": "codecad_mcp",
+  "bridge_ok_text": "Connected",
+  "nav_routes": [
+    ["Dashboard", "/"],
+    ["Parts", "/parts"],
+    ["Create", "/create"],
+    ["Export", "/export"],
+    ["Render", "/render"],
+    ["Library", "/library"],
+    ["Tools", "/tools"],
+    ["Skills", "/skills"],
+    ["Chat", "/chat"],
+    ["Settings", "/settings"],
+    ["Help", "/help"],
+    ["Logs", "/logs"]
+  ]
+}

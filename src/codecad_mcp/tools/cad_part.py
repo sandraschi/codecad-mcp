@@ -8,6 +8,7 @@ allowlist (build123d/math/numpy only), a jailed workdir, and a 60s timeout.
 from __future__ import annotations
 
 import asyncio
+import shutil
 import subprocess
 import sys
 import uuid
@@ -23,8 +24,13 @@ from codecad_mcp.config import get_settings
 _PartOp = Literal["create", "edit", "validate", "list", "get_source", "delete"]
 
 
-async def _run_source(source: str, timeout_seconds: int = 60) -> dict[str, Any]:
-    """Run build123d source in an isolated subprocess; return metadata JSON."""
+async def _run_source(source: str, timeout_seconds: int = 60) -> tuple[dict[str, Any], Path]:
+    """Run build123d source in an isolated subprocess.
+
+    Returns `(metadata, out_dir)`. The caller OWNS `out_dir` and must remove it
+    once the depot has copied the STEP out - otherwise scratch dirs accumulate
+    under `parts/_pending/`.
+    """
     pending = Path(get_settings().parts_dir) / "_pending"
     pending.mkdir(parents=True, exist_ok=True)
     src_file = pending / f"{uuid.uuid4().hex}.py"
@@ -45,26 +51,25 @@ async def _run_source(source: str, timeout_seconds: int = 60) -> dict[str, Any]:
             subprocess.run, cmd, capture_output=True, text=True, timeout=timeout_seconds
         )
     except subprocess.TimeoutExpired:
+        src_file.unlink(missing_ok=True)
         return {
             "ok": False,
             "error": f"Part execution timed out after {timeout_seconds}s",
             "error_type": "TimeoutError",
-        }
-    finally:
-        if src_file.exists():
-            src_file.unlink()
+        }, out_dir
+    src_file.unlink(missing_ok=True)
 
     try:
         meta = __import__("json").loads(proc.stdout.strip().splitlines()[-1])
     except Exception:
         meta = {"ok": False, "error": proc.stderr[-2000:] or "Unknown subprocess failure"}
+    return meta, out_dir
 
-    # Clean the pending out dir if the run failed
-    if not meta.get("ok") and out_dir.exists():
-        import shutil
 
-        await asyncio.to_thread(shutil.rmtree, out_dir, ignore_errors=True)
-    return meta
+def _cleanup(out_dir: Path) -> None:
+    """Remove a `parts/_pending/<id>` scratch dir (safe to call repeatedly)."""
+    if out_dir.exists():
+        shutil.rmtree(out_dir, ignore_errors=True)
 
 
 async def cad_part(
@@ -103,14 +108,17 @@ async def cad_part(
             if not source:
                 return {"success": False, "error": "create requires source"}
             full = f"density = {density}\n{source}"
-            meta = await _run_source(full)
-            if not meta.get("ok"):
-                return {
-                    "success": False,
-                    "error": meta.get("error", "exec failed"),
-                    "error_type": meta.get("error_type", "exec_error"),
-                }
-            rec = depot.create_part(name or "part", source, meta)
+            meta, out_dir = await _run_source(full)
+            try:
+                if not meta.get("ok"):
+                    return {
+                        "success": False,
+                        "error": meta.get("error", "exec failed"),
+                        "error_type": meta.get("error_type", "exec_error"),
+                    }
+                rec = depot.create_part(name or "part", source, meta)
+            finally:
+                _cleanup(out_dir)
             return {
                 "success": True,
                 "operation": operation,
@@ -128,14 +136,19 @@ async def cad_part(
             if not existing:
                 return {"success": False, "error": f"No part {part_id}", "error_type": "not_found"}
             full = f"density = {density}\n{source}"
-            meta = await _run_source(full)
-            if not meta.get("ok"):
-                return {
-                    "success": False,
-                    "error": meta.get("error", "exec failed"),
-                    "error_type": "exec_error",
-                }
-            rec = depot.update_version(part_id, source, meta)
+            meta, out_dir = await _run_source(full)
+            try:
+                if not meta.get("ok"):
+                    return {
+                        "success": False,
+                        "error": meta.get("error", "exec failed"),
+                        "error_type": "exec_error",
+                    }
+                rec = depot.update_version(part_id, source, meta)
+            finally:
+                _cleanup(out_dir)
+            if rec is None:
+                return {"success": False, "error": f"No part {part_id}", "error_type": "not_found"}
             return {
                 "success": True,
                 "operation": operation,

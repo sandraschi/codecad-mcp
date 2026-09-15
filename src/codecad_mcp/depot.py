@@ -78,7 +78,10 @@ def create_part(
     )
     conn.commit()
     conn.close()
-    return get_part(part_id)
+    rec = get_part(part_id)
+    if rec is None:
+        raise RuntimeError(f"part {part_id} not readable immediately after insert")
+    return rec
 
 
 def get_part(part_id: str) -> dict | None:

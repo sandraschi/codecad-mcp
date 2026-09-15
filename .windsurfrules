@@ -1,0 +1,33 @@
+# codecad-mcp — Cursor rules
+
+## Stack
+
+FastMCP 3.4.4+ (stdio + HTTP) · build123d / OCP-OCCT · FastAPI + uvicorn ·
+Vite + React + Tailwind + Zustand (`web_sota/`) · ports 11082 (backend) / 11083 (frontend).
+
+## Critical rules
+
+- NEVER `exec` user part source in-process — it runs only in the isolated
+  `python -I -m codecad_mcp.runner` subprocess (AST import allowlist:
+  build123d/math/numpy; 60s timeout).
+- Part source MUST bind the final object to `result`, in millimetres.
+- Portmanteau pattern: extend the existing `cad_*` tools with a new
+  `operation` enum value; do not add atomic tools.
+- Tools return `{success, message, ...}`; failures carry `error_type` and,
+  where actionable, `recovery_options`.
+
+## Session Context (CodeCAD)
+
+Before starting work:
+1. Read `docs/BUILD123D_PATTERNS.md` before generating any build123d source.
+2. Call `cad_library(operation="primitives_help")` to load the cheatsheet.
+3. Call `cad_library(operation="standard_parts")` before hand-rolling a
+   standard part — 8 parametric generators already exist.
+4. Check `codecad_admin(operation="status")` for the live depot + config.
+
+At end of work:
+1. Run `just ci` (ruff + pyright + pytest + tsc + biome) and fix every failure.
+2. Update `CHANGELOG.md` and, if the tool surface changed, `docs/TOOLS.md`,
+   `llms-full.txt`, and `glama.json`.
+3. Keep `src/codecad_mcp/skills/codecad-expert/SKILL.md` in sync with the
+   registered tools.

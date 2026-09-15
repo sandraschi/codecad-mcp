@@ -14,17 +14,16 @@ from pydantic import Field
 
 _LibraryOp = Literal["primitives_help", "standard_parts"]
 
-_CHEATSHEET = Path(__file__).resolve().parents[1] / ".." / ".." / ".." / "docs" / "BUILD123D_PATTERNS.md"
+# Repo root is 3 levels up from this file: src/codecad_mcp/tools/cad_library.py
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_CHEATSHEET = _REPO_ROOT / "docs" / "BUILD123D_PATTERNS.md"
 
 
 def _load_cheatsheet() -> str:
-    p = Path(__file__).resolve().parents[1] / ".." / "docs" / "BUILD123D_PATTERNS.md"
-    # resolve from repo root: src/codecad_mcp/tools -> repo/docs
-    alt = Path(__file__).resolve().parents[3] / "docs" / "BUILD123D_PATTERNS.md"
-    for cand in (p, alt, _CHEATSHEET):
-        if cand.exists():
-            return cand.read_text(encoding="utf-8")
-    return "# cheatsheet not found"
+    """Load docs/BUILD123D_PATTERNS.md; the file is load-bearing for part quality."""
+    if _CHEATSHEET.exists():
+        return _CHEATSHEET.read_text(encoding="utf-8")
+    return "# cheatsheet not found - expected at docs/BUILD123D_PATTERNS.md"
 
 
 def _hex_bolt_source(d: float, length: float, head_h: float = 6.0, thread_r: float = 0.0) -> str:

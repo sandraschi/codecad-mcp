@@ -1,32 +1,33 @@
-# codecad-mcp — Parametric CAD via build123d
+# codecad-mcp — Parametric CAD as Code
 
-**Version:** 0.1.0 (2026-08-15) · **Status:** Active
-**FastMCP 3.4.4+** · **Stack:** build123d (OCP/OCCT) · trimesh · FastAPI
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![FastMCP](https://img.shields.io/badge/FastMCP-3.4.4%2B-purple)](https://gofastmcp.com/)
+[![Ruff](https://img.shields.io/badge/lint-ruff-orange)](https://docs.astral.sh/ruff/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](#license)
 
-Code-as-CAD: mechanical parts are Python source. The LLM writes, edits, diffs,
-and version-controls parts natively — no GUI automation. STEP out for
-manufacturing; STL/3MF/DXF/GLTF for downstream fleet handoff (kicad-mcp,
-blender-mcp).
+**Version:** 0.1.0 · **Status:** Active · **Ports:** 11082 (backend) / 11083 (webapp)
+
+> **First time here? Read [`docs/ONBOARDING.md`](docs/ONBOARDING.md).**
+
+## What this is
+
+**Mechanical parts from Python code.** Instead of clicking around a CAD
+application, you (or an LLM) write a short [build123d](https://github.com/gumyr/build123d)
+script. codecad-mcp compiles it in an isolated subprocess, checks the geometry is
+real, and exports a **STEP file** — the format a machine shop or slicer accepts.
+
+```python
+from build123d import *
+result = Box(60, 40, 5) - Pos(20, 10, 0) * Cylinder(2, 10)
+```
+
+That is the whole product: source in, manufacturable geometry out. The webapp is
+a UI for writing, validating, previewing, and exporting those parts.
+
+**What it is not:** not a CAD GUI, not a mesh editor, not a cloud service, not an
+assembly tool. See the Help page in the webapp for the long version.
 
 > ⚠️ **Heavy dependency**: `build123d` pulls the OCP/OCCT wheel (~250 MB).
-
-## Features
-
-- **`cad_part`** — create/edit/validate/list/get_source/delete. User source runs
-  in a **dedicated `python -I` subprocess** with an AST import allowlist
-  (build123d/math/numpy), jailed workdir, and a 60s timeout
-- **`cad_export`** — STEP (the reason this server exists), STL (linear/angular
-  deflection), 3MF, DXF (kicad outlines), GLTF (blender/godot handoff),
-  technical drawing (SVG orthographic; dimensions honest NotImplementedError)
-- **`cad_render`** — preview_png + multi_angle via the trimesh fallback path
-- **`cad_library`** — load-bearing `primitives_help` cheatsheet +
-  8 parametric standard-part generators (ISO bolts/nuts, washers, 608 bearings,
-  T-slot, brackets, plates)
-- **`cad_agentic_workflow`** — description → generate → compile → validate →
-  error-feedback retry (max 3)
-- **Depot** — SQLite metadata + versioned part files (`parts/`, gitignored)
-- **Webapp** — Parts depot, Create, Export, Render, Library, Tools, Skills,
-  Chat, Settings, Help, Logs
 
 ## Quick Start
 
@@ -37,47 +38,134 @@ copy .env.example .env
 .\start.ps1        # backend :11082 + frontend :11083
 ```
 
-See [INSTALL.md](INSTALL.md) and [docs/ONBOARDING.md](docs/ONBOARDING.md).
-
-## Ports
-
-| Port | Service |
-|------|---------|
-| **11082** | Backend (FastAPI + FastMCP HTTP `/mcp`, REST `/api/*`) |
-| **11083** | Frontend (Vite React) |
+See [INSTALL.md](INSTALL.md) for the naked-PC path and [docs/ONBOARDING.md](docs/ONBOARDING.md)
+for what you need (and do not need) installed.
 
 ## Tools
 
-| Tool | Ops | Notes |
-|------|-----|-------|
-| `cad_part` | 6 | subprocess-isolated exec, version chain |
-| `cad_export` | 6 | STEP primary; technical_drawing dims = NotImplementedError |
-| `cad_render` | 2 | trimesh fallback (stated in response) |
-| `cad_library` | 2 | cheatsheet + 8 parametric generators |
-| `cad_agentic_workflow` | 1 | sampling retry loop (max 3) |
-| `show_part_card` / `show_depot_card` | 2 | Prefab UI |
+Eight MCP tools. Six are portmanteaus that dispatch on an `operation` argument.
+
+| Tool | Ops | What it does |
+|------|-----|--------------|
+| `cad_part` | 6 | create / edit / validate / list / get_source / delete — subprocess-isolated, version chain |
+| `cad_export` | 6 | STEP · STL · 3MF · DXF · GLTF · SVG technical drawing |
+| `cad_render` | 2 | preview_png · multi_angle (mesh projection, no GPU) |
+| `cad_library` | 2 | primitives_help (cheatsheet) · standard_parts (8 generators) |
+| `cad_agentic_workflow` | 1 | description → generate → validate → retry (max 3) |
+| `codecad_admin` | 3 | help · status · shutdown |
+| `show_part_card` | 1 | Prefab card: part mass properties |
+| `show_depot_card` | 1 | Prefab card: depot table |
 
 Full reference: [docs/TOOLS.md](docs/TOOLS.md) · Cheatsheet: [docs/BUILD123D_PATTERNS.md](docs/BUILD123D_PATTERNS.md) · Skill: `skill://codecad-expert`
 
+## The depot
+
+Your parts, on disk. Each created part becomes one folder holding its versioned
+Python source and its exported STEP, plus a row in a small SQLite index:
+
+```
+parts/
+  codecad.db          SQLite index: id, name, version, paths, volume, mass
+  3f9a1c2b7e01/       one folder per part
+    v1.py             the source you sent
+    v1.step           the BREP export
+  _pending/           scratch dirs during compilation (transient)
+```
+
+`cad_part(operation="edit")` adds v2, v3, … and keeps the old versions. The depot
+is gitignored — it is your local work product, not source code, so deleting
+`parts/` only loses your parts.
+
+## Architecture
+
+```
+MCP client / browser
+   |  stdio  or  HTTP /mcp
+FastMCP 3.4.4  +  FastAPI :11082
+   |  subprocess: python -I -m codecad_mcp.runner
+Runner  ->  build123d 0.11.1  ->  OCCT 7.9.3
+   |  STEP / STL / 3MF / DXF / GLTF / SVG
+Depot:  parts/<id>/vN.py + vN.step  +  parts/codecad.db
+```
+
+Part source never runs in the server process. It executes in a jailed subprocess
+with an AST import allowlist (build123d / math / numpy) and a 60s budget.
+
+## Stack
+
+| Layer | Components |
+|-------|------------|
+| MCP server | FastMCP 3.4.4, prefab-ui |
+| Backend | FastAPI, uvicorn, pydantic-settings, httpx |
+| CAD | build123d 0.11.1 (Apache-2.0), cadquery-ocp-novtk 7.9.3.1.1 → OCCT 7.9.3 |
+| Mesh / imaging | trimesh 5.0.0 (MIT), Pillow, numpy |
+| Webapp | React 18, Vite 5, TypeScript, TailwindCSS 3, Zustand 5, Lucide, Framer Motion, react-router, react-markdown |
+| Webapp tooling | Biome 2.5, Playwright |
+
+## LLM providers
+
+Local-first and optional. Only **Chat** and `cad_agentic_workflow` need a model —
+everything else works without one.
+
+| Provider | Endpoint | When |
+|----------|----------|------|
+| Ollama | `127.0.0.1:11434` | default, probed on demand |
+| LM Studio | `127.0.0.1:1234` | probed on demand |
+| vLLM | `127.0.0.1:8000` | probed on demand |
+| OpenAI | `api.openai.com` | only if `OPENAI_API_KEY` is set |
+| Anthropic | `api.anthropic.com` | only if `ANTHROPIC_API_KEY` is set |
+
+All chat traffic goes through the backend proxy — API keys never reach the
+browser. No telemetry, no analytics.
+
 ## Environment
 
-See `.env.example`: `CODECAD_BACKEND_PORT`/`CODECAD_FRONTEND_PORT`,
+See [`.env.example`](.env.example): `CODECAD_BACKEND_PORT`/`CODECAD_FRONTEND_PORT`,
 `CODECAD_EXEC_TIMEOUT_SECONDS` (60), `CODECAD_PARTS_DIR`/`CODECAD_EXPORTS_DIR`,
-`LLM_PROVIDER`/`LLM_BASE_URL`/`LLM_MODEL` (Ollama local-first).
+`LLM_PROVIDER`/`LLM_BASE_URL`/`LLM_MODEL`.
+
+## MCP client registration
+
+```json
+{
+  "mcpServers": {
+    "codecad": {
+      "command": "uv",
+      "args": ["run", "python", "-m", "codecad_mcp"],
+      "cwd": "D:\\Dev\\repos\\codecad-mcp"
+    }
+  }
+}
+```
 
 ## Development
 
 ```powershell
-just test      # pytest (incl. STEP round-trip acceptance)
-just lint      # ruff check + format
-just ci        # lint + test + webapp build
+just bootstrap   # dev deps + git pre-commit hook + web deps
+just test        # pytest (49 cases incl. STEP round-trip + every export format)
+just lint        # ruff + pyright
+just ci          # lint + test + tsc + biome + webapp build
+just serve       # start.ps1
 ```
+
+## Documentation
+
+| Doc | Contents |
+|-----|----------|
+| [docs/ONBOARDING.md](docs/ONBOARDING.md) | What you need installed, first-run sanity check |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every env var, ports, MCP registration |
+| [docs/TOOLS.md](docs/TOOLS.md) | Tool-by-tool operation reference |
+| [docs/BUILD123D_PATTERNS.md](docs/BUILD123D_PATTERNS.md) | The load-bearing build123d cheatsheet |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | Symptom → cause → fix |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Repo layout, dev loop, gotchas |
+| [CHANGELOG.md](CHANGELOG.md) | Release history |
+| [llms-full.txt](llms-full.txt) | Full LLM corpus (tools, endpoints, config) |
 
 ## Roadmap
 
-- **Deepfang sandbox** hardening for part execution (subprocess isolation is
+- Deepfang sandbox hardening for part execution (subprocess isolation is
   sufficient for v0.1 — noted in code)
-- OCP offscreen rendering (replaces the trimesh fallback)
+- OCP offscreen rendering (replaces the mesh-projection fallback)
 - Dimension annotation on technical drawings
 - Multi-part assemblies (blocked on build123d assembly maturity)
 - STEP re-import → parametric reconstruction (import is static in v0.1)
@@ -86,3 +174,8 @@ just ci        # lint + test + webapp build
 
 - Brief: `mcp-central-docs/architecture/FLEET_GAP_ANALYSIS_2026-07.md` §4 (P2)
 - Consumers: kicad-mcp (DXF outlines), blender-mcp (GLTF visualization)
+- Upstream: [build123d](https://github.com/gumyr/build123d) · [OpenCascade](https://dev.opencascade.org/)
+
+## License
+
+MIT (this server). build123d is Apache-2.0; OCCT is LGPL-2.1 with an exception.

@@ -2,20 +2,45 @@
   "$schema": "https://glama.ai/mcp/schemas/server.json",
   "id": "codecad-mcp",
   "name": "codecad-mcp",
-  "description": "Parametric CAD via build123d - code-as-CAD: LLM-writable mechanical parts with isolated subprocess execution, watertight validation, STEP export, versioned depot, and parametric standard-part generators.",
+  "description": "Parametric CAD as code: mechanical parts are build123d Python source, compiled in an isolated subprocess, validated for watertightness, and exported to STEP/STL/3MF/DXF/GLTF plus orthographic SVG drawings. Versioned local depot, parametric standard-part generators, and an agentic description-to-part workflow.",
   "author": "sandraschi",
   "repository": "https://github.com/sandraschi/codecad-mcp",
   "categories": ["engineering", "cad", "manufacturing"],
-  "tags": ["build123d", "cad", "step", "parametric", "occt"],
+  "tags": ["build123d", "cad", "step", "parametric", "occt", "code-as-cad", "manufacturing"],
   "version": "0.1.0",
   "tools": [
-    { "name": "cad_part", "description": "Create/edit/validate/list/delete parametric parts (isolated subprocess exec)" },
-    { "name": "cad_export", "description": "Export STEP/STL/3MF/DXF/GLTF + SVG technical drawing" },
-    { "name": "cad_render", "description": "Offscreen part previews (preview_png, multi_angle)" },
-    { "name": "cad_library", "description": "build123d cheatsheet + 8 parametric standard-part generators" },
-    { "name": "cad_agentic_workflow", "description": "Description -> source -> validate -> retry (max 3) via sampling" },
-    { "name": "show_part_card", "description": "Prefab card: part mass properties + version" },
-    { "name": "show_depot_card", "description": "Prefab card: part depot" }
+    {
+      "name": "cad_part",
+      "description": "Part CRUD (create/edit/validate/list/get_source/delete) with isolated subprocess execution and a version chain"
+    },
+    {
+      "name": "cad_export",
+      "description": "Export to STEP, STL, 3MF, DXF, GLTF, or orthographic SVG technical drawings"
+    },
+    {
+      "name": "cad_render",
+      "description": "Offscreen PNG previews (preview_png, multi_angle) via mesh projection"
+    },
+    {
+      "name": "cad_library",
+      "description": "build123d cheatsheet plus 8 parametric standard-part generators (ISO bolts/nuts, washers, 608 bearings, T-slot, brackets, plates)"
+    },
+    {
+      "name": "cad_agentic_workflow",
+      "description": "Natural-language description to validated part with compile-error feedback retry (max 3)"
+    },
+    {
+      "name": "codecad_admin",
+      "description": "Help, runtime status, and graceful shutdown"
+    },
+    {
+      "name": "show_part_card",
+      "description": "Prefab card: part mass properties and version"
+    },
+    {
+      "name": "show_depot_card",
+      "description": "Prefab card: the part depot as a searchable table"
+    }
   ],
   "protocolVersion": "2025-06-18"
 }

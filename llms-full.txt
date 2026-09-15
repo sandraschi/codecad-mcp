@@ -1,73 +1,112 @@
-# codecad-mcp — full LLM reference
+# codecad-mcp - full LLM reference
 
-Parametric CAD via build123d. Parts are Python source; the server compiles
-them in an isolated subprocess, validates, and exports STEP. FastMCP 3.4.4,
-ports 11082 (backend) / 11083 (frontend). Depends on OCP/OCCT (~250 MB).
+Parametric CAD as code. Mechanical parts are build123d Python source; the server
+compiles them in an isolated subprocess, validates the geometry, and exports
+STEP for manufacturing. FastMCP 3.4.4, ports 11082 (backend) / 11083 (frontend).
+Depends on OCP/OCCT (~250 MB wheel).
+
+**Golden rule:** source MUST bind the finished object to the name `result`, in
+millimetres. Imports are limited to build123d, math, and numpy.
 
 ## Tools
 
 ### cad_part(operation, source, name, part_id, density)
 Part CRUD with subprocess-isolated execution.
 - create: source -> isolated `python -I` subprocess (AST import allowlist:
-  build123d/math/numpy; jailed workdir; 60s timeout). Source MUST bind the
-  final object to `result`. Returns id, volume_cm3, watertight (OCCT
-  is_manifold), mass_g (density default 1.0 g/cm3).
-- edit: new version (vN+1), version chain kept.
-- validate: volume > 0 + watertight checks.
+  build123d/math/numpy; jailed workdir; 60s timeout). Returns id, volume_cm3,
+  watertight (OCCT is_manifold with trimesh fallback), mass_g (density default
+  1.0 g/cm3).
+- edit: new version (vN+1); the version chain is kept.
+- validate: volume > 0 and watertight checks.
 - list / get_source / delete: depot operations.
 
 ### cad_export(operation, part_id, linear_deflection, angular_deflection)
-- step: manufacturing BREP (the reason this server exists). Re-imports the
-  depot BREP and re-exports.
-- stl: tolerance 0.1 mm / 0.5 deg defaults.
-- 3mf / dxf (kicad outlines) / gltf (blender/godot handoff).
-- technical_drawing: SVG orthographic (front/top/right + iso); dimension
-  annotation returns error_type not_implemented (honest).
+All exports re-import the depot STEP first.
+- step: manufacturing BREP (the reason this server exists).
+- stl: tolerance defaults 0.1 mm / 0.5 deg.
+- 3mf: written directly as an OPC zip (build123d 0.11 has no 3MF exporter).
+- dxf: XY cross-section at mid-height via `section()` - 2D outline for kicad-mcp.
+- gltf: blender-mcp / godot-mcp handoff.
+- technical_drawing: front/top/right/iso orthographic SVGs via
+  `project_to_viewport` (visible edges black, hidden edges dashed grey).
+  Returns `paths` keyed by view. Dimension annotation is NOT implemented (v0.1).
 
 ### cad_render(operation, part_id, size)
-- preview_png / multi_angle via trimesh fallback (STL -> orthographic
-  projection -> PNG + base64). Render path stated in the response.
+- preview_png / multi_angle via mesh projection (STL -> orthographic -> PNG +
+  base64). The active path is stated in the response. No GPU or GL context.
 
 ### cad_library(operation, part_type, params)
-- primitives_help: the BUILD123D_PATTERNS.md cheatsheet (LOAD-BEARING).
+- primitives_help: the BUILD123D_PATTERNS.md cheatsheet (LOAD-BEARING - read
+  before generating any source).
 - standard_parts: 8 generators returning source templates: hex_bolt_iso4017,
   hex_nut_iso4032, flat_washer, bearing_608, t_slot_profile, corner_bracket,
-  base_plate.
+  base_plate. With no part_type it lists them all.
 
 ### cad_agentic_workflow(description, max_attempts)
-Sampling loop: description -> source -> create -> validate -> error feedback
--> retry (max 3). Returns part, attempts, errors.
+Sampling loop: description -> source -> create -> validate -> error feedback ->
+retry (max 3). Returns part, attempts, errors. Requires a sampling-capable host.
+
+### codecad_admin(operation)
+- help: tool surface, golden path, and gotchas.
+- status: server, python, transport, depot count, non-sensitive settings.
+- shutdown: orderly exit (responds first, exits ~500 ms later).
+
+### show_part_card(part_id) / show_depot_card(limit)
+Prefab UI cards rendered in chat clients (`app=True`).
 
 ## Skill
 
-skill://codecad-expert — tool surface + workflow ordering.
+skill://codecad-expert - tool surface and workflow ordering.
 
 ## REST API (11082)
 
-GET /api/health, /api/v1/diagnostics, /api/tools, /api/skills,
-/api/dashboard (incl. part depot), /api/llm/providers, /api/logs,
-POST /api/chat, /api/mcp-call. MCP streamable HTTP at /mcp.
+- GET /api/health - liveness, uptime, tool count, selected provider
+- GET /api/capabilities - runtime truth: tool_surface, features, inventory
+- GET /api/v1/diagnostics - tool list, system info, errors
+- GET /api/tools - tool names, descriptions, input schemas
+- GET /api/skills, GET /api/skills/{name} - skill documents
+- GET /api/dashboard - tool count, depot parts, LLM selection
+- GET /api/llm/providers, GET /api/llm/discover - provider registry with
+  detected/configured flags (never key bytes)
+- GET /api/llm/models?provider= - live model list with curated fallback
+- GET /api/llm/onboarding - fresh-install starter facts
+- POST /api/llm/chat, POST /api/llm/chat/stream - the ONLY chat path; keys stay
+  server-side. POST /api/chat is a legacy alias.
+- GET /api/logs?limit=&level=&search= - ring-buffer log tail
+- GET /api/fleet/apps - fleet registry parsed from mcp-central-docs
+- POST /api/mcp-call - bridge for the webapp ToolRunner
+- POST /api/shutdown - orderly exit
+
+MCP streamable HTTP is served at /mcp.
 
 ## Configuration
 
 CODECAD_BACKEND_PORT=11082, CODECAD_FRONTEND_PORT=11083,
 CODECAD_PARTS_DIR=parts, CODECAD_EXPORTS_DIR=exports,
 CODECAD_EXEC_TIMEOUT_SECONDS=60, LLM_PROVIDER=ollama,
-LLM_BASE_URL=http://127.0.0.1:11434/v1, LLM_MODEL=muse-glimmer-131k:latest,
-CODECAD_CORS_ORIGINS.
+LLM_BASE_URL=http://127.0.0.1:11434/v1, LLM_MODEL=<your local model>,
+CODECAD_CORS_ORIGINS. Cloud keys (optional, env only): OPENAI_API_KEY,
+ANTHROPIC_API_KEY.
 
 ## Architecture
 
-FastMCP server + FastAPI app (lifespan=mcp_http.lifespan, mcp mounted at "/"
-with streamable HTTP internally routing /mcp). Runner subprocess: sys.executable
--I -m codecad_mcp.runner <src> <outdir>. Depot: parts/ SQLite + versioned
-files. Deepfang sandbox is roadmap hardening.
+FastMCP server + FastAPI app (lifespan=mcp_http.lifespan, MCP mounted at "/"
+with streamable HTTP internally routing /mcp). Runner subprocess:
+`sys.executable -I -m codecad_mcp.runner <src> <outdir>`. Depot: `parts/` SQLite
+index plus one versioned folder per part. Scratch dirs live under
+`parts/_pending/` and are removed after every run.
+
+LLM traffic is local-first: Ollama (:11434), LM Studio (:1234), vLLM (:8000) are
+probed on demand. Cloud providers are listed but never called unless the
+matching API key env var is set. No telemetry.
 
 ## Troubleshooting
 
-- "No `result` defined" — bind the part to result.
-- "Import not allowed" — allowlist: build123d/math/numpy.
-- TimeoutError — >60s execution; simplify.
-- "Failed to write STEP file" — re-imported shapes need Compound wrapping
-  (server does this automatically).
-- watertight false — non-manifold; prefer boolean subtraction.
+- "No `result` defined" - bind the part to `result`.
+- "Import not allowed" - allowlist is build123d/math/numpy only.
+- TimeoutError - execution exceeded 60s; simplify the part.
+- "Failed to write STEP file" - re-imported shapes need Compound wrapping (the
+  server does this automatically).
+- watertight false - non-manifold geometry; prefer boolean subtraction.
+- DXF error - no planar XY cross-section at mid-height; export STEP/STL instead.
+- Chat empty - no local LLM reachable; start Ollama or configure Settings.

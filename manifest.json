@@ -1,15 +1,90 @@
 {
+  "manifest_version": "0.2",
   "name": "codecad-mcp",
   "version": "0.1.0",
-  "description": "Parametric CAD via build123d - code-as-CAD: mechanical parts, STEP export, validation",
-  "author": "sandraschi",
-  "license": "MIT",
-  "entry": "src/codecad_mcp/__main__.py",
-  "icon": "assets/icon.png",
-  "prompts": {
-    "system": "assets/prompts/system.md",
-    "user": "assets/prompts/user.md",
-    "examples": "assets/prompts/examples.json"
+  "description": "Parametric CAD as code: mechanical parts are build123d Python source, compiled in an isolated subprocess, validated for watertightness, and exported to STEP/STL/3MF/DXF/GLTF plus orthographic SVG drawings. Versioned local depot, parametric standard-part generators, and an agentic description-to-part workflow.",
+  "author": {
+    "name": "Sandra Schipal",
+    "url": "https://github.com/sandraschi"
   },
-  "tags": ["cad", "engineering", "manufacturing", "build123d", "step"]
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sandraschi/codecad-mcp.git"
+  },
+  "homepage": "https://github.com/sandraschi/codecad-mcp",
+  "documentation": "https://github.com/sandraschi/codecad-mcp/blob/main/README.md",
+  "support": "https://github.com/sandraschi/codecad-mcp/issues",
+  "license": "MIT",
+  "keywords": ["mcp", "cad", "build123d", "step", "parametric", "occt", "manufacturing", "fastmcp"],
+  "server": {
+    "type": "python",
+    "entry_point": "src/codecad_mcp/server.py",
+    "mcp_config": {
+      "command": "python",
+      "args": ["-m", "codecad_mcp"],
+      "env": {
+        "PYTHONPATH": "${__dirname}/src",
+        "PYTHONUNBUFFERED": "1"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "cad_part",
+      "description": "Part CRUD (create/edit/validate/list/get_source/delete) with isolated subprocess execution and a version chain"
+    },
+    {
+      "name": "cad_export",
+      "description": "Export to STEP, STL, 3MF, DXF, GLTF, or orthographic SVG technical drawings"
+    },
+    {
+      "name": "cad_render",
+      "description": "Offscreen PNG previews (preview_png, multi_angle) via mesh projection"
+    },
+    {
+      "name": "cad_library",
+      "description": "build123d cheatsheet plus 8 parametric standard-part generators"
+    },
+    {
+      "name": "cad_agentic_workflow",
+      "description": "Natural-language description to validated part with compile-error feedback retry (max 3)"
+    },
+    {
+      "name": "codecad_admin",
+      "description": "Help, runtime status, and graceful shutdown"
+    },
+    {
+      "name": "show_part_card",
+      "description": "Prefab card: part mass properties and version"
+    },
+    {
+      "name": "show_depot_card",
+      "description": "Prefab card: the part depot as a searchable table"
+    }
+  ],
+  "prompts": [
+    {
+      "name": "cad_engineer",
+      "description": "Seed the CAD workflow: cheatsheet plus a part description",
+      "text": "You are a mechanical CAD engineer working in build123d (millimetres).\n\nStart by reading the cheatsheet returned by cad_library(operation=\"primitives_help\"), then check cad_library(operation=\"standard_parts\") for an existing parametric template before hand-rolling geometry.\n\nWrite Python source that binds the finished object to the name `result`. Only build123d, math, and numpy may be imported. Then:\n1. cad_part(operation=\"create\", source=<source>, name=<name>)\n2. cad_part(operation=\"validate\", part_id=<id>)\n3. cad_export(operation=\"step\", part_id=<id>)\n4. cad_render(operation=\"multi_angle\", part_id=<id>) for visual feedback\n\nIf compilation fails, read the reported error and fix the geometry - prefer boolean subtraction over overlapping solids, and keep fillet radii modest.\n\nPart description: {description}"
+    }
+  ],
+  "user_config": {
+    "exec_timeout_seconds": {
+      "type": "number",
+      "title": "Part compile timeout (seconds)",
+      "description": "Hard wall-clock budget for compiling one part. Maps to CODECAD_EXEC_TIMEOUT_SECONDS.",
+      "required": false,
+      "sensitive": false,
+      "default": 60
+    },
+    "llm_model": {
+      "type": "string",
+      "title": "Local LLM model",
+      "description": "Ollama model id used by Chat and cad_agentic_workflow. Maps to LLM_MODEL. Leave blank to skip LLM features.",
+      "required": false,
+      "sensitive": false,
+      "default": ""
+    }
+  }
 }

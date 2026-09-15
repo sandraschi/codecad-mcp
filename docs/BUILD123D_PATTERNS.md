@@ -3,6 +3,14 @@
 This file is the reference for writing codecad-mcp part sources. Read it
 before generating any build123d code. All dimensions are **millimetres**.
 
+**About the library:** [build123d](https://github.com/gumyr/build123d) 0.11.1
+(Apache-2.0, by Roger Maitland) is a Python CAD library on the OpenCascade (OCCT
+7.9.3) kernel - the successor to CadQuery. It is procedural, not parametric:
+there is no feature tree to edit later, so changing a dimension means editing
+code. Fillets and chamfers can fail on tight geometry, and STEP import is static.
+The webapp's **Help -> build123d** tab has the full provenance, usage, limits, and
+community links.
+
 ## The contract
 
 Every part source executed by `cad_part.create` MUST:

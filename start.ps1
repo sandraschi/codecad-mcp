@@ -1,124 +1,99 @@
-# start.ps1 - codecad-mcp full stack (backend :11082 + frontend :11083)
+﻿# Fleet unified launcher - do not edit logic here.
+# Change fleet-start.config.ps1 at the repo root instead.
 param(
     [switch]$Headless,
     [switch]$BackendOnly,
-    [switch]$NoBrowser
+    [switch]$FrontendOnly,
+    [switch]$NoBrowser,
+    [switch]$ReuseIfRunning
 )
-$ErrorActionPreference = "Stop"
-$ScriptRoot = Split-Path -Parent $PSCommandPath
-$BackendPort = 11082
-$FrontendPort = 11083
-$Host.UI.RawUI.WindowTitle = "codecad-mcp - backend :$BackendPort / frontend :$FrontendPort"
 
-if (-not $Headless) {
-    Write-Host ""
-    Write-Host "  CodeCAD MCP" -ForegroundColor Cyan
-    Write-Host "  BACKEND   http://127.0.0.1:$BackendPort   (REST /api, MCP /mcp)" -ForegroundColor Gray
-    Write-Host "  FRONTEND  http://127.0.0.1:$FrontendPort  (webapp UI)" -ForegroundColor Gray
-    Write-Host ""
-}
+$ErrorActionPreference = 'Stop'
+$ReposRoot = if ($env:FLEET_REPOS_ROOT) { $env:FLEET_REPOS_ROOT } else { 'D:\Dev\repos' }
+$EnginePath = Join-Path $ReposRoot 'mcp-central-docs\scripts\Invoke-FleetWebappStart.ps1'
 
-function Resolve-Tool {
-    param([string]$Name, [string[]]$KnownPaths)
-    foreach ($p in $KnownPaths) { if (Test-Path $p) { return $p } }
-    $cmd = Get-Command $Name -ErrorAction SilentlyContinue
-    if ($cmd) { return $cmd.Source }
-    return $null
-}
-
-function Require-Command {
-    param([string]$Name, [string]$WingetId, [string[]]$KnownPaths)
-    $resolved = Resolve-Tool $Name $KnownPaths
-    if ($resolved) { return $resolved }
-    $winget = Resolve-Tool "winget" @("$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe")
-    if ($winget) {
-        Write-Host "Installing $Name via winget..." -ForegroundColor Yellow
-        & $winget install --id $WingetId -e --accept-source-agreements --accept-package-agreements
-        $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
-                    [System.Environment]::GetEnvironmentVariable("PATH", "User")
-        $resolved = Resolve-Tool $Name $KnownPaths
+$configCandidates = @(
+    (Join-Path $PSScriptRoot 'fleet-start.config.ps1'),
+    (Join-Path (Split-Path -Parent $PSScriptRoot) 'fleet-start.config.ps1')
+)
+$configPath = $null
+foreach ($candidate in $configCandidates) {
+    if (Test-Path -LiteralPath $candidate) {
+        $configPath = $candidate
+        break
     }
-    return $resolved
 }
-
-$uvPath = Require-Command "uv" "astral-sh.uv" @("$env:USERPROFILE\.local\bin\uv.exe")
-if (-not $uvPath) {
-    Write-Host "uv not found. Install from https://docs.astral.sh/uv/ or winget: astral-sh.uv" -ForegroundColor Red
+if (-not $configPath) {
+    Write-Host 'ERROR: Missing fleet-start.config.ps1 (repo root or beside start.ps1).' -ForegroundColor Red
     exit 1
 }
 
-$bunPath = $null
-if (-not $BackendOnly) {
-    $bunPath = Require-Command "bun" "Oven-sh.Bun" @("$env:USERPROFILE\.bun\bin\bun.exe")
-    $nodePath = Require-Command "node" "OpenJS.NodeJS.LTS" @(
-        "$env:ProgramFiles\nodejs\node.exe",
-        "$env:ProgramFiles(x86)\nodejs\node.exe"
-    )
-    if (-not $bunPath) {
-        Write-Host "bun not found and could not be installed - continuing backend-only." -ForegroundColor Yellow
-        $BackendOnly = $true
+# Mode 1: Central Fleet Engine (when mcp-central-docs is available)
+if (Test-Path -LiteralPath $EnginePath) {
+    . $EnginePath
+    Start-FleetWebapp @PSBoundParameters -ConfigPath $configPath -LauncherRoot $PSScriptRoot
+    exit 0
+}
+
+# Mode 2: Standalone Fallback (Naked install on new machine / public user clone)
+Write-Host "Central fleet engine not found ($EnginePath) - starting in standalone mode." -ForegroundColor Yellow
+
+$cfg = . $configPath
+$repoRoot = Split-Path -Parent $PSScriptRoot
+if (Test-Path (Join-Path $PSScriptRoot 'pyproject.toml')) { $repoRoot = $PSScriptRoot }
+
+$backendPort = if ($cfg.BackendPort) { [int]$cfg.BackendPort } else { 10720 }
+$frontendPort = if ($cfg.FrontendPort) { [int]$cfg.FrontendPort } else { 10721 }
+
+$webRel = if ($cfg.WebRoot) { $cfg.WebRoot } else { 'webapp\frontend' }
+$webRoot = if ([System.IO.Path]::IsPathRooted($webRel)) { $webRel } else { Join-Path $repoRoot $webRel }
+if (-not (Test-Path -LiteralPath $webRoot)) { $webRoot = $PSScriptRoot }
+
+# 1. Start Backend
+if (-not $FrontendOnly -and $backendPort -gt 0 -and $cfg.Backend.Kind -ne 'none') {
+    Write-Host "Starting backend on :$backendPort ..." -ForegroundColor Cyan
+    $bWorkDir = if ($cfg.Backend.WorkDir) {
+        if ([System.IO.Path]::IsPathRooted($cfg.Backend.WorkDir)) { $cfg.Backend.WorkDir } else { Join-Path $repoRoot $cfg.Backend.WorkDir }
+    } else { $repoRoot }
+
+    $pyPath = if ($cfg.Backend.PythonPath) {
+        $parts = $cfg.Backend.PythonPath -split ';' | ForEach-Object {
+            if ([System.IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $repoRoot $_ }
+        }
+        $parts -join ';'
+    } else { "$repoRoot;$repoRoot\src" }
+
+    $backendExec = if ($cfg.Backend.Kind -eq 'module-serve') {
+        $mod = if ($cfg.Backend.Module) { $cfg.Backend.Module } else { $cfg.Name }
+        $args = if ($cfg.Backend.ServeArgs) { $cfg.Backend.ServeArgs } else { '--serve' }
+        "python -m $mod $args"
+    } elseif ($cfg.Backend.Kind -eq 'cli-serve') {
+        $mod = if ($cfg.Backend.Module) { $cfg.Backend.Module } else { $cfg.Name }
+        "$mod --serve --port $backendPort"
+    } else {
+        $target = if ($cfg.Backend.UvicornTarget) { $cfg.Backend.UvicornTarget } else { 'app.main:app' }
+        "uvicorn $target --host 127.0.0.1 --port $backendPort"
     }
-    if (-not $nodePath) {
-        Write-Host "node not found and could not be installed - continuing backend-only." -ForegroundColor Yellow
-        $BackendOnly = $true
+
+    $bCmd = "`$env:PYTHONPATH = '$pyPath'; `$env:WEB_PORT = '$backendPort'; Set-Location '$bWorkDir'; uv run --project '$repoRoot' $backendExec"
+    Start-Process powershell.exe -ArgumentList @('-NoProfile', '-NoExit', '-Command', $bCmd) -WorkingDirectory $bWorkDir
+}
+
+# 2. Start Frontend
+if (-not $BackendOnly -and $frontendPort -gt 0 -and (Test-Path -LiteralPath $webRoot)) {
+    Write-Host "Starting frontend on :$frontendPort ..." -ForegroundColor Cyan
+    if ($cfg.Frontend.PortEnvVar) { Set-Item -Path "Env:$($cfg.Frontend.PortEnvVar)" -Value "$frontendPort" }
+    if ($cfg.Frontend.ApiTargetEnv) { Set-Item -Path "Env:$($cfg.Frontend.ApiTargetEnv)" -Value "http://127.0.0.1:$backendPort" }
+
+    $cmdFlag = if ($Headless) { '/c' } else { '/k' }
+    if ($cfg.Frontend.Kind -eq 'next') {
+        Start-Process cmd.exe -ArgumentList @($cmdFlag, "npm run dev -- -p $frontendPort -H 127.0.0.1") -WorkingDirectory $webRoot
+    } else {
+        Start-Process cmd.exe -ArgumentList @($cmdFlag, "npm run dev -- --port $frontendPort --host 127.0.0.1") -WorkingDirectory $webRoot
     }
 }
 
-# Port zombie clearing
-Get-NetTCPConnection -LocalPort $BackendPort -ErrorAction SilentlyContinue |
-    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
-Get-NetTCPConnection -LocalPort $FrontendPort -ErrorAction SilentlyContinue |
-    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
-
-# Backend
-$BackendJob = Start-Job -Name "codecad-backend" -ScriptBlock {
-    param($Root, $Port, $UvPath)
-    Set-Location $Root
-    $env:MCP_PORT = "$Port"
-    $env:MCP_HOST = "127.0.0.1"
-    $VenvPy = Join-Path $Root ".venv\Scripts\python.exe"
-    if (Test-Path $VenvPy) { & $VenvPy -m codecad_mcp } else { & $UvPath run python -m codecad_mcp }
-} -ArgumentList $ScriptRoot, $BackendPort, $uvPath
-
-for ($i = 0; $i -lt 90; $i++) {
-    try {
-        $r = Invoke-WebRequest -Uri "http://127.0.0.1:$BackendPort/api/health" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
-        if ($r.StatusCode -eq 200) { Write-Host "Backend up on :$BackendPort" -ForegroundColor Green; break }
-    } catch { }
-    Start-Sleep 1
+# 3. Open Browser
+if (-not $NoBrowser -and -not $Headless -and -not $BackendOnly -and $frontendPort -gt 0) {
+    Start-Process "http://127.0.0.1:$frontendPort/"
 }
-
-if ($BackendOnly) {
-    Write-Host "Backend-only mode. Press Ctrl+C to stop." -ForegroundColor Cyan
-    while ($true) { Start-Sleep 60 }
-}
-
-# Frontend deps + dev server
-$WebRoot = Join-Path $ScriptRoot "web_sota"
-if (-not (Test-Path "$WebRoot\node_modules")) {
-    Push-Location $WebRoot
-    & $bunPath install
-    Pop-Location
-}
-Start-Process -NoNewWindow -FilePath $bunPath -ArgumentList "run", "dev" -WorkingDirectory $WebRoot
-
-for ($i = 0; $i -lt 60; $i++) {
-    try {
-        $r = Invoke-WebRequest -Uri "http://127.0.0.1:$FrontendPort" -TimeoutSec 2 -UseBasicParsing -ErrorAction SilentlyContinue
-        if ($r.StatusCode -eq 200) { Write-Host "Frontend up on :$FrontendPort" -ForegroundColor Green; break }
-    } catch { }
-    Start-Sleep 1
-}
-
-if (-not $NoBrowser -and -not $Headless) {
-    Start-Process "http://127.0.0.1:$FrontendPort"
-}
-
-while ($true) {
-    if ($BackendJob.State -eq "Completed" -or $BackendJob.State -eq "Failed") {
-        Receive-Job $BackendJob
-        break
-    }
-    Start-Sleep 2
-}
-

@@ -1,19 +1,28 @@
-import { Routes, Route } from "react-router-dom";
+import { useEffect } from "react";
+import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
-import Dashboard from "./pages/Dashboard";
-import Parts from "./pages/Parts";
-import Create from "./pages/Create";
-import Export from "./pages/Export";
-import Render from "./pages/Render";
-import Library from "./pages/Library";
-import Tools from "./pages/Tools";
-import Skills from "./pages/Skills";
+import AppsHub from "./pages/AppsHub";
 import Chat from "./pages/Chat";
-import Settings from "./pages/Settings";
+import Create from "./pages/Create";
+import Dashboard from "./pages/Dashboard";
+import Export from "./pages/Export";
 import Help from "./pages/Help";
+import Inbox from "./pages/Inbox";
+import Library from "./pages/Library";
 import Logs from "./pages/Logs";
+import Parts from "./pages/Parts";
+import Render from "./pages/Render";
+import Settings from "./pages/Settings";
+import Skills from "./pages/Skills";
+import Tools from "./pages/Tools";
+import { probeLlm } from "./store/llm";
 
 export default function App() {
+  // Provider + GPU discovery once on mount (WEBAPP_SOTA_STANDARDS.md VI).
+  useEffect(() => {
+    void probeLlm();
+  }, []);
+
   return (
     <Routes>
       <Route element={<Layout />}>
@@ -25,6 +34,8 @@ export default function App() {
         <Route path="/library" element={<Library />} />
         <Route path="/tools" element={<Tools />} />
         <Route path="/skills" element={<Skills />} />
+        <Route path="/inbox" element={<Inbox />} />
+        <Route path="/apps" element={<AppsHub />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/help" element={<Help />} />
