@@ -26,7 +26,7 @@ previewing, and exporting those parts.
 | Local LLM (Ollama) | **Optional** | Only Chat and `cad_agentic_workflow` need it |
 
 **Everything except Chat works with no model installed.** If you skip Ollama you
-still get create, validate, export, render, and the library generators.
+still get create, validate, export, render, and the starter templates.
 
 ## First run
 
@@ -65,7 +65,7 @@ After `start.ps1`, open the webapp and confirm:
 1. The sidebar backend dot is **green** ("Connected").
 2. The Dashboard shows **real** numbers — any `MOCK` badges have cleared.
 3. The Dashboard "CAD tools available" KPI reads **8**.
-4. **Library → Standard parts** lists 8 generators.
+4. **Library → Templates** lists 3 starter templates.
 5. **Create** with the default box source returns a part with `watertight: true`.
 
 If the `MOCK` badges are still showing, the backend is not answering on `:11082`.

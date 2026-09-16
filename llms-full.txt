@@ -13,9 +13,10 @@ millimetres. Imports are limited to build123d, math, and numpy.
 ### cad_part(operation, source, name, part_id, density)
 Part CRUD with subprocess-isolated execution.
 - create: source -> isolated `python -I` subprocess (AST import allowlist:
-  build123d/math/numpy; jailed workdir; 60s timeout). Returns id, volume_cm3,
-  watertight (OCCT is_manifold with trimesh fallback), mass_g (density default
-  1.0 g/cm3).
+  build123d/math/numpy; jailed workdir; 60s timeout). Returns id, volume_cm3
+  (cm^3 - build123d reports mm^3, the runner converts), watertight (OCCT
+  is_manifold with trimesh fallback), mass_g (volume_cm3 x density, density
+  default 1.0 g/cm3 - pass 2.7 for aluminium, 7.85 for steel).
 - edit: new version (vN+1); the version chain is kept.
 - validate: volume > 0 and watertight checks.
 - list / get_source / delete: depot operations.
@@ -38,9 +39,14 @@ All exports re-import the depot STEP first.
 ### cad_library(operation, part_type, params)
 - primitives_help: the BUILD123D_PATTERNS.md cheatsheet (LOAD-BEARING - read
   before generating any source).
-- standard_parts: 8 generators returning source templates: hex_bolt_iso4017,
-  hex_nut_iso4032, flat_washer, bearing_608, t_slot_profile, corner_bracket,
-  base_plate. With no part_type it lists them all.
+- templates: 3 parameterised starter templates returning runnable source:
+  mounting_plate (Box + Pos + boolean subtract loop), corner_bracket (union of
+  two plates + holes on different axes), t_slot_profile (multi-cut boolean on a
+  prismatic body). Each declares what it teaches. With no part_type it lists
+  them + defaults. `standard_parts` is a legacy alias.
+- These are STARTING POINTS, not a parts catalogue. Commodity hardware (bolts,
+  nuts, washers, bearings) is deliberately not modelled - download certified
+  STEP from a supplier instead.
 
 ### cad_agentic_workflow(description, max_attempts)
 Sampling loop: description -> source -> create -> validate -> error feedback ->

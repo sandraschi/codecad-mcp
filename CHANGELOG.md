@@ -3,6 +3,43 @@
 All notable changes to codecad-mcp. Format follows Keep a Changelog; versions are
 SemVer.
 
+## [Unreleased] - 2026-09-16
+
+### Fixed
+
+- **Volume and mass were 1000x wrong.** `runner.py` read build123d's
+  `result.volume` (mm³, because build123d works in millimetres) and stored it in a
+  column named `volume_cm3`. Every volume in the depot, the webapp, and the docs
+  was overstated by 1000x, and `mass_g` inherited the error. Values are now
+  converted to cm³, `volume_mm3` is also reported, and the STEP round-trip
+  acceptance test was corrected — it had been *passing because of the bug*, since
+  it compared mm³ against the mislabelled cm³ field.
+- **Two templates generated unrunnable source.** `base_plate` and
+  `corner_bracket` emitted literal `{w * 0.06}` f-string braces, so the generated
+  Python raised `NameError`. Both are rewritten and every template is now covered
+  by a compile test.
+- `bearing_608` was not a bearing (it looped `range(0)` and emitted a plain
+  tube), and `hex_bolt_iso4017` / `hex_nut_iso4032` were 6-faceted cylinders
+  described as ISO hardware. All removed — see below.
+
+### Changed
+
+- **`cad_library(operation="standard_parts")` is now `templates`,** cut from 8
+  "standard part generators" to 3 working starter templates:
+  `mounting_plate`, `corner_bracket`, `t_slot_profile`. The operation is renamed
+  honestly (a parts catalogue it never was), each template declares what it
+  teaches, and `standard_parts` is kept as a legacy alias so nothing breaks.
+- **Commodity hardware is deliberately not modelled.** Bolts, nuts, washers and
+  bearings should be downloaded as certified STEP from a supplier. Modelling them
+  by hand produces a worse part than the free certified one, and it was the single
+  most misleading thing this server advertised.
+- README rewritten around what this actually is: an LLM-to-physical-object bridge
+  (prose → STEP), plus explicit "What this is for" (generative geometry,
+  parametric families, enclosure ↔ PCB with kicad-mcp) and "What this is not"
+  (no GUI replacement, no parts catalogue, no assemblies, no dimensions).
+- Docs, `glama.json`, `manifest.json`, `llms-full.txt` and the webapp updated to
+  match; volumes documented as cm³ with density in g/cm³.
+
 ## [Unreleased] - 2026-09-15
 
 ### Fixed

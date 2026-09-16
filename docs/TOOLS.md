@@ -61,11 +61,24 @@ response states the active render path in `render_path_note`.
 | Op | Output |
 |----|--------|
 | `primitives_help` | the full BUILD123D_PATTERNS.md cheatsheet (**read this first**) |
-| `standard_parts` | with `part_type`: ready-to-run source. Without: the list of 8 generators + defaults |
+| `templates` | with `part_type`: runnable source you can edit. Without: the template list + defaults |
 
-Generators: `hex_bolt_iso4017`, `hex_nut_iso4032`, `flat_washer`, `bearing_608`,
-`t_slot_profile`, `corner_bracket`, `base_plate` (plus `primitives_help`).
-Override dimensions via `params`.
+Three parameterised starter templates, each teaching a distinct build123d pattern:
+
+| Key | Defaults | Teaches |
+|-----|----------|---------|
+| `mounting_plate` | w 80, d 60, h 5, hole_d 4.5, inset 8 | `Box` + `Pos` placement + boolean subtract in a loop |
+| `corner_bracket` | arm 60, thickness 5, width 30, hole_d 4.5 | union of two plates + holes on different axes |
+| `t_slot_profile` | width 20, height 20, length 100, slot 6 | multi-cut boolean on a prismatic body |
+
+`standard_parts` is accepted as a legacy alias of `templates`.
+
+**These are starting points, not a parts catalogue.** Commodity hardware — bolts,
+nuts, washers, bearings — is deliberately **not** modelled here. Download a
+certified STEP from McMaster-Carr, TraceParts, or GrabCAD instead. Modelling an
+ISO 4017 bolt by hand produces a worse part than the free certified one, and the
+templates only exist to show idiomatic build123d and to give you a parametric
+starting point.
 
 ## cad_agentic_workflow
 
@@ -97,7 +110,7 @@ rather than raising.
 
 ```
 cad_library(primitives_help)      # learn the API
-cad_library(standard_parts)       # reuse a template if one fits
+cad_library(templates)            # reuse a template if one fits
 cad_part(create)                  # compile + store
 cad_part(validate)                # watertight + volume
 cad_export(step)                  # manufacturing output

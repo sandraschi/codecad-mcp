@@ -38,7 +38,7 @@ src/codecad_mcp/
     cad_part.py         create/edit/validate/list/get_source/delete
     cad_export.py       step | stl | 3mf | dxf | gltf | technical_drawing
     cad_render.py       preview_png | multi_angle
-    cad_library.py      primitives_help | standard_parts
+    cad_library.py      primitives_help | templates (+ standard_parts alias)
     cad_agentic_workflow.py
     admin.py            help | status | shutdown
     prefab_cards.py     show_part_card | show_depot_card

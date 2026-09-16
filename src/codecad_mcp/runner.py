@@ -88,7 +88,11 @@ def main() -> int:
 
     # 4. Metadata
     try:
-        volume = float(getattr(result, "volume", 0.0))
+        # build123d works in millimetres, so `result.volume` is mm^3.
+        # Convert to cm^3 before naming it volume_cm3 - otherwise every volume
+        # and mass in the depot is 1000x wrong.
+        volume_mm3 = float(getattr(result, "volume", 0.0))
+        volume_cm3 = volume_mm3 / 1000.0
         bbox = getattr(result, "bounding_box", None)
         if callable(bbox):
             try:
@@ -129,7 +133,7 @@ def main() -> int:
 
         # Mass properties given density (g/cm3, default 1.0)
         density = float(ns.get("density", 1.0))
-        mass = volume * density if volume > 0 else 0.0
+        mass = volume_cm3 * density if volume_cm3 > 0 else 0.0
 
         # STEP export (function API in build123d 0.11+; wrap in Compound for
         # reliable export of both direct and re-imported shapes)
@@ -142,7 +146,8 @@ def main() -> int:
 
         meta = {
             "ok": True,
-            "volume_cm3": round(volume, 6),
+            "volume_cm3": round(volume_cm3, 6),
+            "volume_mm3": round(volume_mm3, 6),
             "watertight": watertight,
             "bounding_box": bbox_dict,
             "mass_g": round(mass, 6),

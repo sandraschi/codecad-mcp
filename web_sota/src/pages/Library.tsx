@@ -1,29 +1,30 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Build123dCard } from "../components/Build123dCard";
 import { api } from "../lib/api";
 
-interface Gen {
+interface Template {
   key: string;
   description: string;
   defaults: Record<string, number>;
+  teaches?: string;
 }
 
-type Pane = "generators" | "cheatsheet" | "about";
+type Pane = "templates" | "cheatsheet" | "about";
 
 const PANES: { id: Pane; label: string }[] = [
-  { id: "generators", label: "Standard parts" },
+  { id: "templates", label: "Templates" },
   { id: "cheatsheet", label: "Cheatsheet" },
   { id: "about", label: "About build123d" },
 ];
 
 export default function Library() {
   const [cheatsheet, setCheatsheet] = useState<string>("");
-  const [gens, setGens] = useState<Gen[]>([]);
+  const [templates, setTemplates] = useState<Template[]>([]);
   const [generated, setGenerated] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [pane, setPane] = useState<Pane>("generators");
+  const [pane, setPane] = useState<Pane>("templates");
 
   useEffect(() => {
     api
@@ -38,22 +39,23 @@ export default function Library() {
         setCheatsheet("");
       });
     api
-      .mcpCall("cad_library", { operation: "standard_parts" })
+      .mcpCall("cad_library", { operation: "templates" })
       .then((r) => {
         const res = r.result as Record<string, unknown> | undefined;
-        if (res && Array.isArray(res.parts)) setGens(res.parts as Gen[]);
+        if (res && Array.isArray(res.parts))
+          setTemplates(res.parts as Template[]);
       })
       .catch((err) => {
         setError(String(err));
-        setGens([]);
+        setTemplates([]);
       });
   }, []);
 
-  const generate = async (key: string) => {
+  const loadTemplate = useCallback(async (key: string) => {
     setBusy(true);
     try {
       const r = await api.mcpCall("cad_library", {
-        operation: "standard_parts",
+        operation: "templates",
         part_type: key,
       });
       const res = r.result as Record<string, unknown> | undefined;
@@ -63,7 +65,7 @@ export default function Library() {
     } finally {
       setBusy(false);
     }
-  };
+  }, []);
 
   return (
     <div className="p-8" data-testid="library-page">
@@ -79,7 +81,7 @@ export default function Library() {
           <button
             key={p.id}
             type="button"
-            data-testid={`library-pane-${p.id}`}
+            data-testid={`library-tab-${p.id}`}
             onClick={() => setPane(p.id)}
             className={`rounded-full px-4 py-1.5 text-sm font-medium ${
               pane === p.id
@@ -101,42 +103,59 @@ export default function Library() {
         </div>
       )}
 
-      {pane === "generators" && (
-        <div className="space-y-4" data-testid="library-pane-generators">
-          <p className="max-w-3xl text-sm text-zinc-200">
-            {gens.length} parametric generators. Click one to get ready-to-run
-            build123d source, then paste it into Create. These are real
-            generators, not examples - override dimensions via{" "}
-            <code className="text-amber-400">params</code>.
-          </p>
+      {pane === "templates" && (
+        <div className="space-y-4" data-testid="library-pane-templates">
+          <div className="max-w-3xl rounded-lg border border-zinc-800 bg-zinc-900/60 p-3">
+            <h2 className="text-sm font-semibold text-amber-400">
+              Starting points, not a parts catalogue
+            </h2>
+            <p className="mt-1 text-sm text-zinc-200">
+              These {templates.length} templates are runnable build123d source
+              you edit and re-run — the variables at the top of each are the
+              parametric part. They also show idiomatic build123d for the LLM.
+            </p>
+            <p className="mt-1 text-sm text-zinc-300">
+              Commodity hardware (bolts, nuts, washers, bearings) is
+              deliberately not modelled here. Download a certified STEP from a
+              supplier instead — hand-modelling an ISO bolt produces a worse
+              part than the free certified one.
+            </p>
+          </div>
+
           <div className="grid gap-2 md:grid-cols-2">
-            {gens.map((g) => (
+            {templates.map((t) => (
               <button
-                key={g.key}
+                key={t.key}
                 type="button"
-                data-testid={`gen-${g.key}`}
+                data-testid={`template-${t.key}`}
                 disabled={busy}
-                onClick={() => void generate(g.key)}
+                onClick={() => void loadTemplate(t.key)}
                 className="rounded border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-left hover:bg-zinc-800"
               >
                 <span className="font-mono text-sm text-amber-400">
-                  {g.key}
+                  {t.key}
                 </span>
                 <span className="ml-2 text-sm text-zinc-300">
-                  {g.description}
+                  {t.description}
                 </span>
+                {t.teaches && (
+                  <div className="mt-1 text-sm text-zinc-400">
+                    teaches: {t.teaches}
+                  </div>
+                )}
               </button>
             ))}
-            {gens.length === 0 && (
+            {templates.length === 0 && (
               <p className="text-sm text-zinc-300">
-                Backend offline - generator list unavailable.
+                Backend offline — template list unavailable.
               </p>
             )}
           </div>
+
           {generated && (
             <div>
               <h2 className="mb-1 text-sm font-semibold text-zinc-200">
-                Generated source - paste into Create
+                Template source — paste into Create and edit the variables
               </h2>
               <pre className="max-h-64 overflow-auto rounded bg-zinc-950 p-3 font-mono text-sm text-zinc-200">
                 {generated}

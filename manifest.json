@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "codecad-mcp",
   "version": "0.1.0",
-  "description": "Parametric CAD as code: mechanical parts are build123d Python source, compiled in an isolated subprocess, validated for watertightness, and exported to STEP/STL/3MF/DXF/GLTF plus orthographic SVG drawings. Versioned local depot, parametric standard-part generators, and an agentic description-to-part workflow.",
+  "description": "LLM-to-physical-object bridge: mechanical parts are build123d Python source, compiled in an isolated subprocess, validated for watertightness, and exported to STEP/STL/3MF/DXF/GLTF plus orthographic SVG drawings. Versioned local depot, agentic description-to-part workflow, and DXF board outlines for kicad-mcp enclosure work.",
   "author": {
     "name": "Sandra Schipal",
     "url": "https://github.com/sandraschi"
@@ -43,7 +43,7 @@
     },
     {
       "name": "cad_library",
-      "description": "build123d cheatsheet plus 8 parametric standard-part generators"
+      "description": "build123d cheatsheet plus 3 parameterised starter templates (mounting_plate, corner_bracket, t_slot_profile)"
     },
     {
       "name": "cad_agentic_workflow",
@@ -66,7 +66,7 @@
     {
       "name": "cad_engineer",
       "description": "Seed the CAD workflow: cheatsheet plus a part description",
-      "text": "You are a mechanical CAD engineer working in build123d (millimetres).\n\nStart by reading the cheatsheet returned by cad_library(operation=\"primitives_help\"), then check cad_library(operation=\"standard_parts\") for an existing parametric template before hand-rolling geometry.\n\nWrite Python source that binds the finished object to the name `result`. Only build123d, math, and numpy may be imported. Then:\n1. cad_part(operation=\"create\", source=<source>, name=<name>)\n2. cad_part(operation=\"validate\", part_id=<id>)\n3. cad_export(operation=\"step\", part_id=<id>)\n4. cad_render(operation=\"multi_angle\", part_id=<id>) for visual feedback\n\nIf compilation fails, read the reported error and fix the geometry - prefer boolean subtraction over overlapping solids, and keep fillet radii modest.\n\nPart description: {description}"
+      "text": "You are a mechanical CAD engineer working in build123d (millimetres).\n\nStart by reading the cheatsheet returned by cad_library(operation=\"primitives_help\"), then check cad_library(operation=\"templates\") for a parametric starting point before hand-rolling geometry. Do NOT model commodity hardware (bolts, nuts, washers, bearings) - download a certified STEP instead.\n\nWrite Python source that binds the finished object to the name `result`. Only build123d, math, and numpy may be imported. Then:\n1. cad_part(operation=\"create\", source=<source>, name=<name>)\n2. cad_part(operation=\"validate\", part_id=<id>)\n3. cad_export(operation=\"step\", part_id=<id>)\n4. cad_render(operation=\"multi_angle\", part_id=<id>) for visual feedback\n\nIf compilation fails, read the reported error and fix the geometry - prefer boolean subtraction over overlapping solids, and keep fillet radii modest.\n\nPart description: {description}"
     }
   ],
   "user_config": {

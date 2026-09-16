@@ -9,23 +9,42 @@
 
 > **First time here? Read [`docs/ONBOARDING.md`](docs/ONBOARDING.md).**
 
-## What this is
+## What this is for
 
-**Mechanical parts from Python code.** Instead of clicking around a CAD
-application, you (or an LLM) write a short [build123d](https://github.com/gumyr/build123d)
-script. codecad-mcp compiles it in an isolated subprocess, checks the geometry is
-real, and exports a **STEP file** — the format a machine shop or slicer accepts.
+An LLM cannot drive SolidWorks — there is no API from a chat context and GUI
+automation is brittle. But an LLM **can** write this:
 
 ```python
 from build123d import *
 result = Box(60, 40, 5) - Pos(20, 10, 0) * Cylinder(2, 10)
 ```
 
-That is the whole product: source in, manufacturable geometry out. The webapp is
-a UI for writing, validating, previewing, and exporting those parts.
+codecad-mcp compiles that in an isolated subprocess, checks the geometry is real
+(watertight, positive volume), and exports a **STEP file** — the format a machine
+shop or slicer accepts.
 
-**What it is not:** not a CAD GUI, not a mesh editor, not a cloud service, not an
-assembly tool. See the Help page in the webapp for the long version.
+**It is an LLM-to-physical-object bridge.** Prose in, machinable geometry out.
+
+Three workflows where that earns its place:
+
+1. **Generative geometry.** `cad_agentic_workflow` takes "a 40 mm cube with 5 mm
+   filleted edges and a 20 mm through-hole" and returns a validated part.
+2. **Parametric families.** Not one bracket — 40 variants where hole spacing and
+   thickness are variables. In a GUI that is 40 manual edits. In code it is a
+   loop. This is the thing code-CAD genuinely beats a GUI at.
+3. **Enclosure ↔ PCB.** A board outline from `kicad-mcp` exports as DXF and drives
+   a matching enclosure here. This is the concrete cross-server integration.
+
+## What this is not
+
+- **Not a CAD GUI replacement.** No sketch canvas, no feature tree. You edit code.
+- **Not a parts catalogue.** Bolts, nuts, washers and bearings are *not* modelled
+  here — download a certified STEP from McMaster-Carr / TraceParts / GrabCAD.
+  Modelling commodity hardware is a waste of everyone's time.
+- **Not an assembly tool.** One part per depot entry in v0.1.
+- **Not a drawing tool.** The technical-drawing export has no dimensions, so you
+  cannot hand a print to a machinist.
+- **Not a mesh editor.** Exact BREP solids via OCCT, not polygons.
 
 > ⚠️ **Heavy dependency**: `build123d` pulls the OCP/OCCT wheel (~250 MB).
 
@@ -50,11 +69,16 @@ Eight MCP tools. Six are portmanteaus that dispatch on an `operation` argument.
 | `cad_part` | 6 | create / edit / validate / list / get_source / delete — subprocess-isolated, version chain |
 | `cad_export` | 6 | STEP · STL · 3MF · DXF · GLTF · SVG technical drawing |
 | `cad_render` | 2 | preview_png · multi_angle (mesh projection, no GPU) |
-| `cad_library` | 2 | primitives_help (cheatsheet) · standard_parts (8 generators) |
+| `cad_library` | 2 | primitives_help (cheatsheet) · templates (3 starter templates) |
 | `cad_agentic_workflow` | 1 | description → generate → validate → retry (max 3) |
 | `codecad_admin` | 3 | help · status · shutdown |
 | `show_part_card` | 1 | Prefab card: part mass properties |
 | `show_depot_card` | 1 | Prefab card: depot table |
+
+`cad_library(operation="templates")` returns three working, parameterised starting
+points — `mounting_plate`, `corner_bracket`, `t_slot_profile`. They double as
+few-shot examples of idiomatic build123d. They are starting points, not a
+catalogue.
 
 Full reference: [docs/TOOLS.md](docs/TOOLS.md) · Cheatsheet: [docs/BUILD123D_PATTERNS.md](docs/BUILD123D_PATTERNS.md) · Skill: `skill://codecad-expert`
 
@@ -65,7 +89,7 @@ Python source and its exported STEP, plus a row in a small SQLite index:
 
 ```
 parts/
-  codecad.db          SQLite index: id, name, version, paths, volume, mass
+  codecad.db          SQLite index: id, name, version, paths, volume_cm3, mass_g
   3f9a1c2b7e01/       one folder per part
     v1.py             the source you sent
     v1.step           the BREP export
@@ -75,6 +99,9 @@ parts/
 `cad_part(operation="edit")` adds v2, v3, … and keeps the old versions. The depot
 is gitignored — it is your local work product, not source code, so deleting
 `parts/` only loses your parts.
+
+Volumes are reported in **cm³** and mass in **g** (density defaults to 1.0 g/cm³,
+so pass `density=2.7` for aluminium).
 
 ## Architecture
 
@@ -142,7 +169,7 @@ See [`.env.example`](.env.example): `CODECAD_BACKEND_PORT`/`CODECAD_FRONTEND_POR
 
 ```powershell
 just bootstrap   # dev deps + git pre-commit hook + web deps
-just test        # pytest (49 cases incl. STEP round-trip + every export format)
+just test        # pytest (54 cases incl. STEP round-trip + every export format)
 just lint        # ruff + pyright
 just ci          # lint + test + tsc + biome + webapp build
 just serve       # start.ps1
@@ -173,7 +200,7 @@ just serve       # start.ps1
 ## Links
 
 - Brief: `mcp-central-docs/architecture/FLEET_GAP_ANALYSIS_2026-07.md` §4 (P2)
-- Consumers: kicad-mcp (DXF outlines), blender-mcp (GLTF visualization)
+- Consumers: kicad-mcp (DXF board outlines → enclosure), blender-mcp (GLTF visualization)
 - Upstream: [build123d](https://github.com/gumyr/build123d) · [OpenCascade](https://dev.opencascade.org/)
 
 ## License

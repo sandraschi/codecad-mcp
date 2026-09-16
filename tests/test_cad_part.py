@@ -38,9 +38,10 @@ async def test_step_round_trip_volume_within_01_percent():
     from build123d import import_step
 
     shape = await asyncio.to_thread(import_step, str(rec["step_path"]))
-    imported_volume = float(shape.volume)
+    # build123d reports mm^3; the depot stores cm^3. Compare like for like.
+    imported_volume_cm3 = float(shape.volume) / 1000.0
     orig = rec["volume_cm3"]
-    assert abs(imported_volume - orig) / orig < 0.001, f"{imported_volume} vs {orig}"
+    assert abs(imported_volume_cm3 - orig) / orig < 0.001, f"{imported_volume_cm3} vs {orig}"
 
 
 @pytest.mark.asyncio

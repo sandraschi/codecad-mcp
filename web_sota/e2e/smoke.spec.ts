@@ -103,6 +103,23 @@ test.describe("codecad-mcp webapp", () => {
     }
   });
 
+  test("library exposes templates, not a parts catalogue", async ({ page }) => {
+    await page.goto("/library");
+    await expect(page.getByTestId("library-tab-templates")).toBeVisible();
+    await expect(page.getByTestId("library-pane-templates")).toBeVisible();
+
+    // The list arrives asynchronously from /api/mcp-call; allow for a cold backend.
+    await expect(page.getByTestId("template-mounting_plate")).toBeVisible({
+      timeout: 30000,
+    });
+    await expect(page.getByTestId("template-corner_bracket")).toBeVisible();
+    await expect(page.getByTestId("template-t_slot_profile")).toBeVisible();
+
+    // commodity hardware must not be offered
+    await expect(page.getByTestId("template-hex_bolt_iso4017")).toHaveCount(0);
+    await expect(page.getByTestId("template-bearing_608")).toHaveCount(0);
+  });
+
   test("create a box end to end via the UI", async ({ page }) => {
     await page.goto("/create");
     await page

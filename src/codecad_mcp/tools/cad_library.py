@@ -1,7 +1,12 @@
-"""cad_library - build123d cheatsheet + parametric standard parts (portmanteau tool).
+"""cad_library - build123d cheatsheet + starter templates (portmanteau tool).
 
-[RATIONALE] primitives_help is LOAD-BEARING: lesser LLMs write bad build123d
-without the cheatsheet. standard_parts returns parameterized source templates.
+[RATIONALE] primitives_help is LOAD-BEARING: LLMs write bad build123d without the
+cheatsheet. `templates` returns three working, parameterised starting points that
+also serve as few-shot examples of idiomatic build123d.
+
+These are NOT a parts catalogue. Commodity hardware (bolts, nuts, washers,
+bearings) should be downloaded as certified STEP from a supplier, not modelled
+here - see docs/TOOLS.md.
 """
 
 from __future__ import annotations
@@ -12,7 +17,7 @@ from typing import Annotated, Any, Literal
 from fastmcp import Context
 from pydantic import Field
 
-_LibraryOp = Literal["primitives_help", "standard_parts"]
+_LibraryOp = Literal["primitives_help", "templates", "standard_parts"]
 
 # Repo root is 3 levels up from this file: src/codecad_mcp/tools/cad_library.py
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -26,109 +31,85 @@ def _load_cheatsheet() -> str:
     return "# cheatsheet not found - expected at docs/BUILD123D_PATTERNS.md"
 
 
-def _hex_bolt_source(d: float, length: float, head_h: float = 6.0, thread_r: float = 0.0) -> str:
-    tr = thread_r if thread_r > 0 else d * 0.8 / 2
+def _mounting_plate_source(w: float, d: float, h: float, hole_d: float, inset: float) -> str:
+    """Plate with a 4-hole corner pattern. Teaches Box + Pos + boolean subtract."""
     return f"""from build123d import *
-head = Cylinder({d / 2 * 1.8}, {head_h}, 6)   # hex-ish head via cylinder
-shaft = Cylinder({tr}, {length})
-result = head + Pos(0, 0, -{length / 2}) * shaft
+
+# Mounting plate: rectangular plate with a 4-hole corner pattern.
+# Edit the variables below to make a variant - this is the parametric part.
+w, d, h = {w}, {d}, {h}          # width, depth, thickness (mm)
+hole_d, inset = {hole_d}, {inset}  # hole diameter, edge inset (mm)
+
+plate = Box(w, d, h)
+hole = Cylinder(hole_d / 2, h + 2)
+xs = (-(w / 2 - inset), w / 2 - inset)
+ys = (-(d / 2 - inset), d / 2 - inset)
+
+result = plate
+for x in xs:
+    for y in ys:
+        result = result - Pos(x, y, 0) * hole
 """
 
 
-def _hex_nut_source(d: float, h: float = 8.0) -> str:
+def _corner_bracket_source(arm: float, thickness: float, width: float, hole_d: float) -> str:
+    """L-bracket: two plates unioned at 90 deg. Teaches union + holes in both arms."""
     return f"""from build123d import *
-r = {d / 2 * 1.8}
-nut = Cylinder(r, {h}, 6)
-hole = Cylinder({d * 0.8 / 2}, {h + 2})
-result = nut - hole
+
+# L-bracket: two plates joined at 90 degrees, one hole in each arm.
+# Edit the variables below to make a variant - this is the parametric part.
+arm, thickness, width = {arm}, {thickness}, {width}  # arm length, plate thickness, width (mm)
+hole_d, inset = {hole_d}, arm * 0.25                 # hole diameter, hole inset (mm)
+
+horizontal = Box(arm, width, thickness)
+vertical = Pos(0, 0, arm / 2) * Box(thickness, width, arm)
+bracket = horizontal + vertical
+
+hole = Cylinder(hole_d / 2, thickness * 3)
+result = bracket
+for spot in (
+    Pos(arm / 2 - inset, 0, 0),
+    Pos(0, 0, arm - inset),
+):
+    result = result - spot * hole
 """
 
 
-def _washer_source(d: float, thickness: float = 2.0) -> str:
+def _t_slot_source(width: float, height: float, length: float, slot: float) -> str:
+    """T-slot extrusion profile. Teaches multi-cut boolean on a prismatic body."""
     return f"""from build123d import *
-outer = Cylinder({d / 2 * 2.2}, {thickness})
-inner = Cylinder({d * 0.55}, {thickness + 2})
-result = outer - inner
+
+# T-slot extrusion: a prismatic bar with a T-slot down its length.
+# Edit the variables below to make a variant - this is the parametric part.
+width, height, length = {width}, {height}, {length}  # cross-section + length (mm)
+slot, lip = {slot}, {slot} * 0.5                     # slot width, slot lip (mm)
+
+body = Box(width, length, height)
+opening = Box(lip, length + 2, slot)
+cavity = Box(slot * 2, length + 2, slot)
+result = body - Pos(0, 0, height / 2 - slot / 2) * opening
+result = result - Pos(0, 0, height / 2 - slot - slot / 2) * cavity
 """
 
 
-def _bearing_source(outer_d: float, inner_d: float, width: float) -> str:
-    return f"""from build123d import *
-ring_outer = Cylinder({outer_d / 2}, {width})
-ring_inner = Cylinder({inner_d / 2}, {width + 2})
-race_r = ({outer_d} - {inner_d}) / 4
-balls = sum(Pos(0, 0, 0) * Sphere({{race_r}}) for _ in range(0))
-result = ring_outer - ring_inner
-"""
-
-
-def _t_slot_source(width: float, height: float, length: float, slot: float = 6.0) -> str:
-    return f"""from build123d import *
-body = Box({width}, {length}, {height})
-slot_cut = Box({slot}, {length + 2}, {height * 0.55})
-slot_cut2 = Box({slot * 2}, {length + 2}, {height * 0.2})
-result = body - Pos(0, 0, 0) * slot_cut - Pos(0, 0, -{height * 0.2}) * slot_cut2
-"""
-
-
-def _corner_bracket_source(size: float, thickness: float, holes: int = 2) -> str:
-    return f"""from build123d import *
-bracket = Box({size}, {thickness}, {size})
-cut = Box({size}, {thickness + 2}, {size * 0.4})
-hole_r = {size * 0.08}
-holes = sum(Pos(x, 0, y) * Cylinder({{hole_r}}, {{thickness + 2}})
-            for x, y in [(-{size * 0.35}, -{size * 0.35}), ({size * 0.35}, -{size * 0.35}),
-                         (-{size * 0.35}, {size * 0.35}), ({size * 0.35}, {size * 0.35})])
-result = bracket - cut - holes
-"""
-
-
-def _base_plate_source(w: float, d: float, h: float, holes: int = 4) -> str:
-    return f"""from build123d import *
-plate = Box({w}, {d}, {h})
-hole_r = {{w * 0.06}}
-off = {{w * 0.35}}
-hole = Cylinder({{hole_r}}, {{h + 2}})
-holes = sum(Pos(x, y, 0) * hole for x in (-{{off}}, {{off}}) for y in (-{{off}}, {{off}}))
-result = plate - holes
-"""
-
-
-_STANDARD_PARTS: dict[str, dict[str, Any]] = {
-    "hex_bolt_iso4017": {
-        "description": "Hex bolt per ISO 4017. Params: d (thread dia mm), l (length mm), head_h, thread_r.",
-        "defaults": {"d": 10.0, "length": 40.0},
-        "generator": _hex_bolt_source,
-    },
-    "hex_nut_iso4032": {
-        "description": "Hex nut per ISO 4032. Params: d (nominal dia mm), h.",
-        "defaults": {"d": 10.0, "h": 8.0},
-        "generator": _hex_nut_source,
-    },
-    "flat_washer": {
-        "description": "Plain flat washer. Params: d (bolt dia mm), thickness.",
-        "defaults": {"d": 10.0, "thickness": 2.0},
-        "generator": _washer_source,
-    },
-    "bearing_608": {
-        "description": "608 bearing: outer 22, inner 8, width 7.",
-        "defaults": {"outer_d": 22.0, "inner_d": 8.0, "width": 7.0},
-        "generator": _bearing_source,
-    },
-    "t_slot_profile": {
-        "description": "T-slot extrusion. Params: width, height, length, slot.",
-        "defaults": {"width": 20.0, "height": 20.0, "length": 100.0, "slot": 6.0},
-        "generator": _t_slot_source,
+_TEMPLATES: dict[str, dict[str, Any]] = {
+    "mounting_plate": {
+        "description": "Rectangular plate with a 4-hole corner pattern. Params: w, d, h, hole_d, inset.",
+        "defaults": {"w": 80.0, "d": 60.0, "h": 5.0, "hole_d": 4.5, "inset": 8.0},
+        "generator": _mounting_plate_source,
+        "teaches": "Box + Pos placement + boolean subtract in a loop",
     },
     "corner_bracket": {
-        "description": "L-bracket with 4 holes. Params: size, thickness, holes.",
-        "defaults": {"size": 60.0, "thickness": 5.0},
+        "description": "L-bracket with one hole per arm. Params: arm, thickness, width, hole_d.",
+        "defaults": {"arm": 60.0, "thickness": 5.0, "width": 30.0, "hole_d": 4.5},
         "generator": _corner_bracket_source,
+        "teaches": "union of two plates + holes on different axes",
     },
-    "base_plate": {
-        "description": "Rectangular plate with 4 corner holes. Params: w, d, h, holes.",
-        "defaults": {"w": 80.0, "d": 60.0, "h": 5.0},
-        "generator": _base_plate_source,
+    "t_slot_profile": {
+        "description": "T-slot extrusion bar. Params: width, height, length, slot.",
+        "defaults": {"width": 20.0, "height": 20.0, "length": 100.0, "slot": 6.0},
+        "generator": _t_slot_source,
+        "teaches": "multi-cut boolean on a prismatic body",
     },
 }
 
@@ -137,30 +118,34 @@ async def cad_library(
     ctx: Context | None = None,
     operation: Annotated[_LibraryOp, Field(description="Library operation.")] = "primitives_help",
     part_type: Annotated[
-        str | None, Field(description="Standard part key (e.g. hex_bolt_iso4017, bearing_608).")
+        str | None,
+        Field(description="Template key: mounting_plate | corner_bracket | t_slot_profile."),
     ] = None,
     params: Annotated[
-        dict[str, float] | None, Field(description="Parameter overrides for the generator.")
+        dict[str, float] | None, Field(description="Parameter overrides for the template.")
     ] = None,
 ) -> dict[str, Any]:
-    """Load-bearing build123d cheatsheet + parametric standard part generators.
+    """Load-bearing build123d cheatsheet + parameterised starter templates.
 
-    [RATIONALE] LLMs write bad build123d without the cheatsheet; generators
-    return ready-to-run source templates.
+    [RATIONALE] LLMs write bad build123d without the cheatsheet. `templates`
+    returns working source you can adapt, and doubles as few-shot material.
 
     ## Return Format
     {"success": bool, "operation": str, "cheatsheet": str?, "parts": [...]?, "source": str?, "message": str}
 
     ## Notes
-    - primitives_help returns the full BUILD123D_PATTERNS.md cheatsheet - read
-      it before generating any part source.
-    - standard_parts with part_type returns a source template you can pass to
-      cad_part.create. With no part_type, lists all generators + defaults.
+    - primitives_help returns the full BUILD123D_PATTERNS.md cheatsheet - read it
+      before generating any part source.
+    - templates with part_type returns a runnable source template for
+      cad_part.create. With no part_type it lists the templates and defaults.
+    - These are STARTING POINTS, not a parts catalogue. For commodity hardware
+      (bolts, nuts, washers, bearings) download a certified STEP instead.
+    - `standard_parts` is accepted as a legacy alias of `templates`.
 
     ## Examples
     cad_library(operation="primitives_help")
-    cad_library(operation="standard_parts")
-    cad_library(operation="standard_parts", part_type="hex_bolt_iso4017", params={"d": 12.0, "l": 60.0})
+    cad_library(operation="templates")
+    cad_library(operation="templates", part_type="mounting_plate", params={"w": 120.0, "hole_d": 5.5})
     """
     if operation == "primitives_help":
         return {
@@ -169,35 +154,47 @@ async def cad_library(
             "cheatsheet": _load_cheatsheet(),
             "message": "build123d cheatsheet (millimetres; result must be bound to `result`)",
         }
-    if operation == "standard_parts":
+
+    if operation in ("templates", "standard_parts"):
         if part_type:
-            spec = _STANDARD_PARTS.get(part_type)
+            spec = _TEMPLATES.get(part_type)
             if not spec:
                 return {
                     "success": False,
-                    "error": f"Unknown part type '{part_type}'",
+                    "error": f"Unknown template '{part_type}'",
                     "error_type": "not_found",
-                    "available": list(_STANDARD_PARTS),
+                    "available": list(_TEMPLATES),
+                    "note": "Commodity hardware (bolts/nuts/washers/bearings) is not modelled here.",
                 }
             merged = {**spec["defaults"], **(params or {})}
             source = spec["generator"](**merged)
             return {
                 "success": True,
-                "operation": operation,
+                "operation": "templates",
                 "part_type": part_type,
                 "source": source,
                 "params": merged,
                 "description": spec["description"],
-                "message": f"Generated {part_type} source - pass to cad_part.create",
+                "teaches": spec["teaches"],
+                "message": f"Generated {part_type} source - pass to cad_part.create, then edit the variables",
             }
         return {
             "success": True,
-            "operation": operation,
+            "operation": "templates",
             "parts": [
-                {"key": k, "description": v["description"], "defaults": v["defaults"]}
-                for k, v in _STANDARD_PARTS.items()
+                {
+                    "key": k,
+                    "description": v["description"],
+                    "defaults": v["defaults"],
+                    "teaches": v["teaches"],
+                }
+                for k, v in _TEMPLATES.items()
             ],
-            "count": len(_STANDARD_PARTS),
-            "message": f"{len(_STANDARD_PARTS)} parametric generators",
+            "count": len(_TEMPLATES),
+            "message": (
+                f"{len(_TEMPLATES)} parameterised starter templates "
+                "(not a parts catalogue - download commodity hardware instead)"
+            ),
         }
+
     return {"success": False, "error": f"Unknown operation {operation}"}
