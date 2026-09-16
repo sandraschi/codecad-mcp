@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-09-16T00:15:37.6244094+02:00",
-  "commit": "ae6c3a5abbb88a4af0c965f28fef1e14412d65a1",
+  "timestamp": "2026-09-16T08:17:18.0264328+02:00",
+  "commit": "0852746064bf7cde1316ea27cea0507038628850",
   "host": "GOLIATH",
   "score_before": 0,
   "findings": {
@@ -40,8 +40,14 @@
     "Playwright e2e (8/8, incl. create-a-box end to end)"
   ],
   "deferred": [
-    "Push to origin - the repo has no git remote configured",
+    "Push to origin - needs the gh token workflow scope (gh auth refresh -h github.com -s workflow)",
     "ghaudit has never been run on this repo",
     "MCPB prompt word counts are tight (system 3018/3000, user 4034/4000, examples 100/100)"
+  ],
+  "follow_up_fixes": [
+    "volume_cm3/mass_g were 1000x wrong (mm^3 stored as cm^3); round-trip test was passing because of the bug",
+    "base_plate and corner_bracket templates emitted literal f-string braces and could not run",
+    "bearing_608 was not a bearing (range(0) loop); hex bolt/nut were 6-faceted cylinders",
+    "cad_library standard_parts cut 8 -> 3 working templates, renamed to templates (standard_parts kept as alias)"
   ]
 }
