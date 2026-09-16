@@ -13,8 +13,8 @@
         Env           = @{ WEB_PORT = '11082' }
     }
     Frontend = @{
-        Kind           = 'vite-npm'
-        PackageManager = 'npm'
+        Kind           = 'vite-bun'
+        PackageManager = 'bun'
         PortEnvVar     = 'VITE_PORT'
         ApiTargetEnv   = 'VITE_API_TARGET'
     }
