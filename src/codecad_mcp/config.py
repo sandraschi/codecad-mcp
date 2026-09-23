@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 _DEFAULTS: dict[str, str] = {
     "llm_provider": "ollama",
     "llm_base_url": "http://127.0.0.1:11434/v1",
-    "llm_model": "muse-glimmer-131k:latest",
+    "llm_model": "MobiusDevelopment/Bonsai-27B-Q1_0-gguf:latest",
 }
 
 
