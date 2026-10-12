@@ -140,7 +140,7 @@ async def discover() -> dict[str, Any]:
         "providers": list(results),
         "detected": [r["id"] for r in results if r["detected"]],
         "local_detected": [r["id"] for r in results if r["detected"] and r["kind"] == "local"],
-        "gpu_hint": _gpu_hint(),
+        "gpu_hint": await asyncio.to_thread(_gpu_hint),
     }
 
 
