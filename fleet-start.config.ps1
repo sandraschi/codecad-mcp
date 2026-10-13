@@ -1,4 +1,4 @@
-﻿# Per-repo fleet start config for codecad-mcp
+# Per-repo fleet start config for codecad-mcp
 # Edit ports/backend target here - start.ps1 is fleet-standard.
 @{
     Name         = 'codecad-mcp'
@@ -10,6 +10,7 @@
         Kind          = 'uvicorn-web-app'
         UvicornTarget = 'codecad_mcp.server:app'
         SyncExtras    = @('dev')
+        SyncOnStart  = $true
         Env           = @{ WEB_PORT = '11082' }
     }
     Frontend = @{
