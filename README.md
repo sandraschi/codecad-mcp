@@ -5,6 +5,8 @@
 [![Ruff](https://img.shields.io/badge/lint-ruff-orange)](https://docs.astral.sh/ruff/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](#license)
 
+Parametric CAD as code - LLM-written build123d parts compiled, validated and exported as STEP.
+
 **Version:** 0.1.0 · **Status:** Active · **Ports:** 11082 (backend) / 11083 (webapp)
 
 > **First time here? Read [`docs/ONBOARDING.md`](docs/ONBOARDING.md).**
