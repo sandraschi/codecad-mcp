@@ -58,3 +58,7 @@ logs/
 .DS_Store
 Thumbs.db
 .idea/
+
+# editor and agent backup files
+*.bak-*
+*.bak_*
