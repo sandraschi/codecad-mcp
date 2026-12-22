@@ -42,7 +42,7 @@ Implementation notes (verified against build123d 0.11):
   and trimesh's writer needs extra deps.
 - DXF uses `section(shape, Plane.XY, height=mid_z)` → `ExportDXF`. If the part
   has no planar XY cross-section at mid-height it returns an honest error.
-- `technical_drawing` uses `Solid.project_to_viewport()` per view →
+- `technical_drawing` uses `Solid.drawing_view()` per view →
   layered `ExportSVG` (visible edges black, hidden edges dashed grey). Returns
   `paths` keyed by view. **Not** a single sheet, and **no** dimensions.
 

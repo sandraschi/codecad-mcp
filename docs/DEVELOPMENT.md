@@ -59,7 +59,7 @@ These bit us once — check here before "fixing" an export:
 - 3MF is written by this repo as a plain OPC zip. trimesh's 3MF writer needs
   `lxml` + `networkx`, which we deliberately avoid.
 - DXF uses `section(shape, Plane.XY, height=mid_z)` then `ExportDXF().add_shape(...)`.
-- Orthographic views use `Solid.project_to_viewport(origin, viewport_up=...)`
+- Orthographic views use `Solid.drawing_view(viewpoint, up=...)`
   which returns `(visible_edges, hidden_edges)`.
 - `ExportSVG(unit=..., line_weight=...)` then `.add_layer(name, line_color=Color(...))`,
   `.add_shape(edges, layer=name)`, `.write(path)`. It takes **no** `view_planes`.

@@ -29,7 +29,7 @@ All exports re-import the depot STEP first.
 - dxf: XY cross-section at mid-height via `section()` - 2D outline for kicad-mcp.
 - gltf: blender-mcp / godot-mcp handoff.
 - technical_drawing: front/top/right/iso orthographic SVGs via
-  `project_to_viewport` (visible edges black, hidden edges dashed grey).
+  `drawing_view` (visible edges black, hidden edges dashed grey).
   Returns `paths` keyed by view. Dimension annotation is NOT implemented (v0.1).
 
 ### cad_render(operation, part_id, size)

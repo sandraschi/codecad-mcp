@@ -8,7 +8,7 @@ Format backends (verified against build123d 0.15 + trimesh 4.x):
   `export_gltf`) - build123d has NO `export_3mf` / `export_dxf` functions.
 - 3mf               : trimesh (STL -> mesh -> `.3mf`).
 - dxf               : `section()` cross-section on the XY plane -> `ExportDXF`.
-- technical_drawing : `project_to_viewport()` per view -> layered `ExportSVG`.
+- technical_drawing : `drawing_view()` per view -> layered `ExportSVG`.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from codecad_mcp.config import get_settings
 
 _ExportOp = Literal["step", "stl", "3mf", "dxf", "gltf", "technical_drawing"]
 
-# viewport_origin, viewport_up per orthographic view
+# viewpoint, up per orthographic view
 _VIEWS: dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]] = {
     "front": ((0.0, -100.0, 0.0), (0.0, 0.0, 1.0)),
     "top": ((0.0, 0.0, 100.0), (0.0, 1.0, 0.0)),
@@ -74,7 +74,7 @@ async def cad_export(
       kicad-mcp consumes. Returns an honest error when the section is empty.
     - gltf: blender-mcp / godot-mcp handoff.
     - technical_drawing: front/top/right/iso orthographic SVGs via
-      `project_to_viewport` (visible + hidden edges in separate layers).
+      `drawing_view` (visible + hidden edges in separate layers).
       Dimension annotation is NOT implemented (v0.1).
 
     ## Examples
@@ -238,14 +238,14 @@ async def _export_dxf(shape: Any, path: str) -> None:
 
 
 async def _technical_drawing(shape: Any, base: Path) -> dict[str, Any]:
-    """Orthographic SVG views (visible + hidden edge layers) via project_to_viewport."""
+    """Orthographic SVG views (visible + hidden edge layers) via drawing_view."""
 
     def _build() -> dict[str, str]:
         from build123d import Color, ExportSVG, LineType, Unit
 
         written: dict[str, str] = {}
         for view, (origin, up) in _VIEWS.items():
-            visible, hidden = shape.project_to_viewport(origin, viewport_up=up)
+            visible, hidden = shape.drawing_view(origin, up=up)
             if not visible:
                 continue
             path = f"{base}_{view}.svg"

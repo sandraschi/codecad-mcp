@@ -19,6 +19,8 @@ SemVer.
 
 - `build123d>=0.15` (was `>=0.8`). build123d 0.15 needs Python 3.12, so
   `requires-python` is now `>=3.12` (ruff `py312`, pyright `3.12`).
+- `technical_drawing` uses `drawing_view()` instead of `project_to_viewport()`,
+  which build123d 0.15 deprecates (same output, no DeprecationWarning).
 
 ## [Unreleased] - 2026-09-16
 

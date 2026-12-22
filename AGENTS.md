@@ -64,7 +64,8 @@ just cua-webapp-test   # browser walk against the dev stack
   `export_gltf`). There is no `export_3mf` / `export_dxf` — this repo writes 3MF
   itself and uses `section()` + `ExportDXF` for DXF. Re-imported shapes must be
   wrapped in `Compound` before export.
-- `Solid.project_to_viewport()` is the orthographic-projection API;
+- `Solid.drawing_view()` is the orthographic-projection API (build123d 0.15+;
+  `project_to_viewport` is deprecated);
   `ExportSVG` takes **no** `view_planes` argument.
 - `prefab_ui` components are pydantic models built with the **context-manager**
   pattern. `Row` has no `label`/`value` fields; `Div` takes no positional arg.

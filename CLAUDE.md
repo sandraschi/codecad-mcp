@@ -16,7 +16,7 @@ Behavioral rules inherited from `C:\Users\sandr\.claude\CLAUDE.md` (fleet global
   `export_gltf`, `export_brep`). There is no `export_3mf` / `export_dxf` - 3MF is
   written here as an OPC zip and DXF uses `section()` + `ExportDXF`. Re-imported
   shapes must be wrapped in `Compound` before export. Orthographic projection is
-  `Solid.project_to_viewport()`; `ExportSVG` takes no `view_planes`.
+  `Solid.drawing_view()` (not the deprecated `project_to_viewport`); `ExportSVG` takes no `view_planes`.
 - `prefab_ui` components are pydantic models built with the context-manager
   pattern. `Row` has no `label`/`value` fields; `Div` takes no positional arg.
 - `ctx.sample()` takes `system_prompt=` (not `system=`) and `SamplingMessage`
