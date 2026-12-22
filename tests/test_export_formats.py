@@ -66,6 +66,38 @@ async def test_technical_drawing_writes_orthographic_views():
 
 
 @pytest.mark.asyncio
+async def test_technical_drawing_shows_hole_and_hidden_edges():
+    """A drilled 40x30x10 box: hole is a visible circle from the top, hidden dashes from the side."""
+    src = "from build123d import *\nresult = Box(40, 30, 10) - Cylinder(5, 10)\n"
+    part = await cad_part(operation="create", name="drilled", source=src)
+    assert part["success"] is True, part
+    out = await cad_export(operation="technical_drawing", part_id=part["part"]["id"])
+    assert out["success"] is True, out
+    assert set(out["paths"]) == {"front", "top", "right", "iso"}
+
+    def layer(view: str, kind: str) -> ET.Element | None:
+        return ET.parse(out["paths"][view]).getroot().find(f".//*[@id='{view}-{kind}']")
+
+    def spans(group: ET.Element) -> tuple[float, float]:
+        lines = group.findall("{*}line")
+        xs = [float(ln.attrib[k]) for ln in lines for k in ("x1", "x2")]
+        ys = [float(ln.attrib[k]) for ln in lines for k in ("y1", "y2")]
+        return max(xs) - min(xs), max(ys) - min(ys)
+
+    top = layer("top", "visible")
+    assert top is not None
+    assert spans(top) == pytest.approx((40, 30), abs=1e-3)
+    assert [float(c.attrib["r"]) for c in top.findall("{*}circle")] == pytest.approx([5.0])
+
+    for view, outline in (("front", (40, 10)), ("right", (30, 10))):
+        visible, hidden = layer(view, "visible"), layer(view, "hidden")
+        assert visible is not None and hidden is not None, view
+        assert spans(visible) == pytest.approx(outline, abs=1e-3), view
+        assert hidden.attrib.get("stroke-dasharray"), view
+        assert spans(hidden) == pytest.approx((10, 10), abs=1e-3), view  # hole diameter x depth
+
+
+@pytest.mark.asyncio
 async def test_all_advertised_export_ops_work():
     """README/glama advertise 6 formats - every one must actually produce a file."""
     from pathlib import Path
