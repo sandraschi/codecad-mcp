@@ -3,6 +3,23 @@
 All notable changes to codecad-mcp. Format follows Keep a Changelog; versions are
 SemVer.
 
+## [Unreleased] - 2026-12-22
+
+### Fixed
+
+- **DXF polyline arcs imported inverted.** build123d 0.11.1 `import_dxf` passed
+  the vertex bulge to `SagittaArc` with the wrong sign (upstream build123d#1368),
+  so every arc in an R12 POLYLINE bulged inward. Board outlines from EasyEDA
+  (via boardcraft's `easyeda-format` DXF export) came in with dented corners; a
+  square with a semicircular side imported at 391.81 mm2 instead of 898.51.
+  build123d is now locked at 0.15.0, which imports them correctly; covered by
+  `tests/test_dxf_import_arcs.py`.
+
+### Changed
+
+- `build123d>=0.15` (was `>=0.8`). build123d 0.15 needs Python 3.12, so
+  `requires-python` is now `>=3.12` (ruff `py312`, pyright `3.12`).
+
 ## [Unreleased] - 2026-09-16
 
 ### Fixed

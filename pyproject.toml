@@ -3,11 +3,11 @@ name = "codecad-mcp"
 version = "0.1.0"
 description = "Parametric CAD via build123d - code-as-CAD: LLM-writable mechanical parts, STEP export, validation, depot"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
     "fastmcp>=3.4.4,<4",
     "prefab-ui>=0.14.0",
-    "build123d>=0.8",
+    "build123d>=0.15",
     "trimesh>=4.4",
     "numpy>=2,<3",
     "Pillow>=10.3",
@@ -39,7 +39,7 @@ packages = ["src/codecad_mcp"]
 
 [tool.ruff]
 line-length = 110
-target-version = "py311"
+target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -66,7 +66,7 @@ omit = ["*/tests/*"]
 
 [tool.pyright]
 include = ["src"]
-pythonVersion = "3.11"
+pythonVersion = "3.12"
 typeCheckingMode = "basic"
 reportMissingImports = "warning"
 reportUnknownMemberType = "none"

@@ -1,6 +1,6 @@
 # codecad-mcp — Parametric CAD as Code
 
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![FastMCP](https://img.shields.io/badge/FastMCP-3.4.4%2B-purple)](https://gofastmcp.com/)
 [![Ruff](https://img.shields.io/badge/lint-ruff-orange)](https://docs.astral.sh/ruff/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](#license)

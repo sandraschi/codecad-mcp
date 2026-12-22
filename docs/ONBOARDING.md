@@ -18,7 +18,7 @@ previewing, and exporting those parts.
 
 | Requirement | Needed? | Notes |
 |-------------|---------|-------|
-| Python 3.11+ | Yes | Installed automatically by `uv` |
+| Python 3.12+ | Yes | Installed automatically by `uv` |
 | Disk space | Yes | The OCP/OCCT wheel is ~250 MB — first `uv sync` is slow |
 | Node.js / Bun | Yes (webapp) | Installed by `start.bat` via winget |
 | CAD software | **No** | build123d is headless. No SolidWorks/Fusion/FreeCAD required |

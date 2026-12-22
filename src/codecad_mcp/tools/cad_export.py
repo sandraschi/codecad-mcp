@@ -3,7 +3,7 @@
 [RATIONALE] STEP is the reason this server exists: constrained BREP out for
 manufacturing. All exports re-import the depot BREP first.
 
-Format backends (verified against build123d 0.11 + trimesh 4.x):
+Format backends (verified against build123d 0.15 + trimesh 4.x):
 - step / stl / gltf : build123d function exporters (`export_step`, `export_stl`,
   `export_gltf`) - build123d has NO `export_3mf` / `export_dxf` functions.
 - 3mf               : trimesh (STL -> mesh -> `.3mf`).
