@@ -48,7 +48,12 @@ async def _run_source(source: str, timeout_seconds: int = 60) -> tuple[dict[str,
     ]
     try:
         proc = await asyncio.to_thread(
-            subprocess.run, cmd, capture_output=True, text=True, timeout=timeout_seconds
+            subprocess.run,
+            cmd,
+            stdin=subprocess.DEVNULL,  # inheriting the stdio MCP pipe hangs the child on Windows
+            capture_output=True,
+            text=True,
+            timeout=timeout_seconds,
         )
     except subprocess.TimeoutExpired:
         src_file.unlink(missing_ok=True)

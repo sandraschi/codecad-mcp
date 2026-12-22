@@ -7,6 +7,11 @@ SemVer.
 
 ### Fixed
 
+- **Every part create, export and render hung over stdio on Windows.** The runner
+  subprocess inherited the server's stdin pipe, and scipy's DLLs were loaded while
+  the server was reading that pipe; both block for good. The runner now gets
+  `stdin=DEVNULL` and stdio mode loads build123d and trimesh before serving (a few
+  seconds more at startup). Covered by `tests/test_stdio_transport.py`.
 - **DXF polyline arcs imported inverted.** build123d 0.11.1 `import_dxf` passed
   the vertex bulge to `SagittaArc` with the wrong sign (upstream build123d#1368),
   so every arc in an R12 POLYLINE bulged inward. Board outlines from EasyEDA

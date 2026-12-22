@@ -154,6 +154,7 @@ def _gpu_hint() -> dict[str, Any]:
     try:
         out = subprocess.run(  # noqa: S603 - fixed argv, no shell
             ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            stdin=subprocess.DEVNULL,
             capture_output=True,
             text=True,
             timeout=5,

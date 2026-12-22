@@ -482,6 +482,11 @@ def main() -> None:
         log.info("codecad-mcp HTTP on %s:%s (mcp at /mcp)", host, port)
         uvicorn.run(app, host=host, port=int(port), log_level="info")
     else:
+        # Load the native CAD/mesh stack before the stdio reader starts: on Windows,
+        # loading scipy's DLLs while a thread blocks on the stdin pipe hangs for good.
+        import build123d  # noqa: F401
+        import trimesh  # noqa: F401
+
         asyncio.run(mcp.run_stdio_async(show_banner=False))
 
 
